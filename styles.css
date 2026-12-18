@@ -173,7 +173,7 @@ main#top{padding:0}
 }
 .hero__clock-title-track{
   display:inline-flex;align-items:baseline;justify-content:center;
-  column-gap:.22em;max-width:100%;overflow:hidden;vertical-align:middle;
+  column-gap:0;max-width:100%;overflow:hidden;vertical-align:middle;
   padding-block:.08em;margin-block:-.08em;white-space:nowrap
 }
 .hero__clock-title-main,.hero__clock-title-suffix{display:inline-block;flex:0 0 auto}
