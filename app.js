@@ -796,6 +796,89 @@
   // 7. Bilingual Translation Engine
   // ------------------------------------------------------------------------
   const langSelect = document.getElementById("langSelect");
+  const langPicker = document.getElementById("langPicker");
+  const langTrigger = document.getElementById("langTrigger");
+  const langCurrent = document.getElementById("langCurrent");
+  const langMenu = document.getElementById("langMenu");
+  const langOptions = langMenu ? Array.from(langMenu.querySelectorAll("[data-lang]")) : [];
+
+  function closeLanguageMenu(restoreFocus = false) {
+    if (!langPicker || !langTrigger || !langMenu) return;
+    langPicker.classList.remove("is-open");
+    langTrigger.setAttribute("aria-expanded", "false");
+    langMenu.hidden = true;
+    if (restoreFocus) langTrigger.focus();
+  }
+
+  function openLanguageMenu(focusLast = false) {
+    if (!langPicker || !langTrigger || !langMenu) return;
+    langPicker.classList.add("is-open");
+    langTrigger.setAttribute("aria-expanded", "true");
+    langMenu.hidden = false;
+    const target = focusLast ? langOptions[langOptions.length - 1] : langOptions[0];
+    target?.focus();
+  }
+
+  function syncLanguagePicker(lang) {
+    if (!langCurrent || !langSelect) return;
+    const selected = langOptions.find(option => option.dataset.lang === lang) ||
+      langOptions.find(option => option.dataset.lang === langSelect.value);
+    if (selected) langCurrent.textContent = selected.querySelector("span")?.textContent.trim() || selected.textContent.trim();
+    langOptions.forEach(option => {
+      const isSelected = option.dataset.lang === lang;
+      option.classList.toggle("is-selected", isSelected);
+      option.setAttribute("aria-selected", String(isSelected));
+    });
+  }
+
+  if (langTrigger && langMenu && langPicker) {
+    langTrigger.addEventListener("click", () => {
+      if (langMenu.hidden) openLanguageMenu();
+      else closeLanguageMenu();
+    });
+
+    langOptions.forEach(option => {
+      option.addEventListener("click", () => {
+        const nextLanguage = option.dataset.lang;
+        if (langSelect && nextLanguage && langSelect.value !== nextLanguage) {
+          langSelect.value = nextLanguage;
+          langSelect.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        syncLanguagePicker(nextLanguage);
+        closeLanguageMenu(true);
+      });
+    });
+
+    document.addEventListener("pointerdown", event => {
+      if (!langPicker.contains(event.target)) closeLanguageMenu();
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !langMenu.hidden) {
+        event.preventDefault();
+        closeLanguageMenu(true);
+        return;
+      }
+
+      if ((event.key === "ArrowDown" || event.key === "ArrowUp") && document.activeElement === langTrigger) {
+        event.preventDefault();
+        openLanguageMenu(event.key === "ArrowUp");
+        return;
+      }
+
+      if (!langMenu.hidden && langOptions.includes(document.activeElement)) {
+        const currentIndex = langOptions.indexOf(document.activeElement);
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          event.preventDefault();
+          const direction = event.key === "ArrowDown" ? 1 : -1;
+          langOptions[(currentIndex + direction + langOptions.length) % langOptions.length]?.focus();
+        } else if (event.key === "Home" || event.key === "End") {
+          event.preventDefault();
+          langOptions[event.key === "Home" ? 0 : langOptions.length - 1]?.focus();
+        }
+      }
+    });
+  }
 
   function applyLanguage(lang) {
     currentLang = window.CSAT_I18N[lang] ? lang : "ko";
@@ -835,6 +918,7 @@
 
     buildDexCards();
     buildBellPills();
+    syncLanguagePicker(currentLang);
     updateHeroClock();
     updateLabReadout();
     updateSeatReadout();
@@ -845,6 +929,7 @@
     langSelect.addEventListener("change", (e) => {
       applyLanguage(e.target.value);
     });
+    syncLanguagePicker(currentLang);
   }
 
   // ------------------------------------------------------------------------
