@@ -65,7 +65,8 @@
 
       <!-- Full-bleed interactive ClothLift Clock Stage Canvas -->
       <div class="hero__stage">
-        <canvas id="heroClockCanvas" aria-label="수능타임 ClothLift 아날로그 시계 미리보기"></canvas>
+        <canvas id="heroClothCanvas" class="hero__cloth-canvas" aria-hidden="true"></canvas>
+        <canvas id="heroClockCanvas" class="hero__dial-canvas" aria-label="수능타임 아날로그 시계 미리보기"></canvas>
         <div class="hero__clock-hud" aria-live="polite">
           <span class="hero__clock-period" id="heroClockPeriod">1교시 · 국어 영역</span>
           <span class="hero__clock-time" id="heroClockTime">08:40:00</span>
@@ -539,6 +540,7 @@
   </footer>
 
   <script src="./i18n.js"></script>
+  <script src="./assets/clothlift.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
