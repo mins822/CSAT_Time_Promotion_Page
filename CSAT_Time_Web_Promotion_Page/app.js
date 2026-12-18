@@ -62,7 +62,7 @@
       tickMajor: "#5A5A5A",
       tickMinor: "#A9A9A9",
       minuteHand: "#171717",
-      secondHand: "#4D4D4D",
+      secondHand: "#616161",
       hourStops: ["#B3308F", "#D9568A", "#F6AC5E"],
       glow: "rgba(255, 185, 164, 0.34)",
       shadow: "rgba(43, 29, 22, 0.24)"
@@ -273,7 +273,7 @@
 
     // Calculate hand angles
     const wrapped = ((timeSec % 43200) + 43200) % 43200;
-    const hourDeg = (wrapped / 43200) * 360 - 90;
+    const hourDeg = (wrapped / 43200) * 360 - 90 + 7.5;
     const minDeg = ((wrapped % 3600) / 3600) * 360 - 90;
     const secDeg = ((wrapped % 60) / 60) * 360 - 90;
 
@@ -364,19 +364,15 @@
 
     const w = rect.width;
     const h = rect.height;
-    if (w < 900) {
-      heroGeometry = {
-        cx: w * 0.5,
-        cy: Math.max(h * 0.72, h - 185),
-        r: Math.min(w * 0.30, 128)
-      };
-    } else {
-      heroGeometry = {
-        cx: w * 0.72,
-        cy: h * 0.54,
-        r: Math.min(w * 0.21, h * 0.34, 240)
-      };
-    }
+    // The hero is a square clock viewport at every breakpoint.
+    // Match the Android CsatClockStage radius constraint instead of using
+    // the old mobile-screen branch, which pushed the dial below center and
+    // capped it at only 128 CSS pixels on desktop.
+    heroGeometry = {
+      cx: w * 0.5,
+      cy: h * 0.435,
+      r: Math.min(w * 0.38, h * 0.27, 220)
+    };
   }
 
   function updateHeroHud() {
@@ -819,6 +815,10 @@
 
   // Initialize
   window.addEventListener("resize", resizeHeroCanvas);
+  if (heroCanvas && "ResizeObserver" in window) {
+    const heroStageObserver = new ResizeObserver(resizeHeroCanvas);
+    heroStageObserver.observe(heroCanvas.parentElement);
+  }
   resizeHeroCanvas();
   buildExamHallGrid();
   applyLanguage(currentLang);
