@@ -126,7 +126,7 @@
   if (!window.CSAT_I18N[currentLang]) currentLang = "ko";
 
   let activeThemeKey = "light";
-  let heroClockSec = 8 * 3600 + 40 * 60; // Start at 08:40:00 (Period 1 Korean Start)
+  let heroClockSec = 8 * 3600 + 35 * 60; // Original csat_announcement Start preset: 08:35 Korean preparation bell
   let isHeroDragging = false;
   let lastDragAngle = null;
   let liftPhase = "RISE";
@@ -346,81 +346,169 @@
   updateNavbarScroll();
 
   // ------------------------------------------------------------------------
-  // 2. Hero Interactive ClothLift Clock
-  // ------------------------------------------------------------------------
-  const heroCanvas = document.getElementById("heroClockCanvas");
-  const heroStage = heroCanvas?.parentElement;
-  const heroTimeEl = document.getElementById("heroClockTime");
-  const heroPeriodEl = document.getElementById("heroClockPeriod");
+  // 2. Hero clock: reproduce csat_announcement Start state
+  const heroSection = document.querySelector(".hero");
+  const heroStage = document.querySelector(".hero__stage");
+  const heroClothCanvas = document.getElementById("heroClothCanvas");
+  const heroClockTitle = document.getElementById("heroClockTitle");
+  const heroClockTicks = document.getElementById("heroClockTicks");
+  const heroClockHands = document.getElementById("heroClockHands");
+  const heroClockFace = document.getElementById("heroClockFace");
+  const heroClockLab = document.getElementById("heroClockLab");
+  const heroHourHand = document.getElementById("heroHourHand");
+  const heroMinuteHand = document.getElementById("heroMinuteHand");
+  const heroSecondHand = document.getElementById("heroSecondHand");
+  const heroRemainDigits = document.getElementById("heroRemainDigits");
+  const heroStageBadge = document.getElementById("heroStageBadge");
+  const START_CLOCK_SEC = 8 * 3600 + 35 * 60;
+  const PREP_DURATION_SEC = 5 * 60;
+  const heroStartPerf = performance.now();
+  let heroElapsedSec = 0;
   let heroGeometry = { cx: 0, cy: 0, r: 160 };
   let heroClothLift = null;
 
-  if (heroStage && document.getElementById("heroClothCanvas") && window.ClothLift) {
+  function getHeroGeometry() {
+    if (!heroSection || !heroStage) return heroGeometry;
+    const heroRect = heroSection.getBoundingClientRect();
+    const stageRect = heroStage.getBoundingClientRect();
+    const w = stageRect.width;
+    const h = stageRect.height;
+    const dockBottom = 24;
+    const dockTop = h - dockBottom - 46;
+    const dockClearTop = dockTop - 52;
+    const topClearance = 44;
+    const availVertSpan = Math.max(180, dockClearTop - topClearance);
+    const maxRByHeight = Math.max(68, (availVertSpan - 76) / 2.5);
+    const r = Math.min(w * 0.38, h * 0.27, maxRByHeight, 330);
+    const minCy = topClearance + r * 1.3 + 20;
+    const maxCy = dockClearTop - (r * 1.2 + 52);
+    const idealCy = h * 0.435;
+    const localCy = minCy <= maxCy
+      ? Math.max(minCy, Math.min(maxCy, idealCy))
+      : (minCy + maxCy) * 0.5;
+    return {
+      cx: stageRect.left - heroRect.left + w * 0.5,
+      cy: stageRect.top - heroRect.top + localCy,
+      r,
+      localCx: w * 0.5,
+      localCy,
+      stageWidth: w,
+      stageHeight: h
+    };
+  }
+
+  if (heroSection && heroStage && heroClothCanvas && window.ClothLift) {
     try {
-      heroClothLift = new ClothLift(document.getElementById("heroClothCanvas"), {
-        shapes: [{ type: 0, t1: "", t2: "" }],
-        layout: (w, h) => {
-          const height = Math.max(1, h || heroStage.clientHeight);
-          const radius = Math.min(w * 0.38, height * 0.27, 330);
-          return { h: height, pos: [{ x: w * 0.5, y: height * 0.435, w: radius * 2, h: radius * 2 }] };
-        }
-      });
-      if (!heroClothLift.gl) heroStage.dataset.clothliftFallback = "true";
-      else heroClothLift.setLift(0, 0.92);
+      heroClothLift = new ClothLift(heroClothCanvas, { layout: () => getHeroGeometry() });
+      if (!heroClothLift.context) heroSection.dataset.clothliftFallback = "true";
+      else heroClothLift.setHeight(0);
     } catch (error) {
-      console.error("ClothLift initialization failed:", error);
-      heroStage.dataset.clothliftFallback = "true";
+      console.error("Original ClothLift shader initialization failed:", error);
+      heroSection.dataset.clothliftFallback = "true";
     }
   }
 
   function resizeHeroCanvas() {
-    if (!heroCanvas || !heroStage) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const rect = heroStage.getBoundingClientRect();
-    heroCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
-    heroCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
-    const ctx = heroCanvas.getContext("2d");
-    if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const w = rect.width, h = rect.height;
-    heroGeometry = { cx: w * 0.5, cy: h * 0.435, r: Math.min(w * 0.38, h * 0.27, 330) };
+    if (!heroSection || !heroStage || !heroClockFace) return;
+    heroGeometry = getHeroGeometry();
+    const g = heroGeometry;
+    const localX = g.localCx;
+    const localY = g.localCy;
+    const titleSize = Math.max(g.r < 130 ? 20 : 26, Math.min(g.r * 0.2, 58));
+    heroClockTitle.style.left = localX + "px";
+    heroClockTitle.style.top = (localY - g.r * 1.3) + "px";
+    heroClockTitle.style.fontSize = titleSize + "px";
+    heroClockFace.style.left = (localX - g.r) + "px";
+    heroClockFace.style.top = (localY - g.r) + "px";
+    heroClockFace.style.width = (2 * g.r) + "px";
+    heroClockFace.style.height = (2 * g.r) + "px";
+    const labW = Math.min(g.stageWidth - 24, Math.max(2.34 * g.r, 304));
+    const minLabFont = g.r < 130 ? 13 : g.r < 165 ? 16 : 18;
+    heroClockLab.style.left = (localX - labW * 0.5) + "px";
+    heroClockLab.style.top = (localY + g.r * 1.18) + "px";
+    heroClockLab.style.width = labW + "px";
+    heroClockLab.style.fontSize = Math.max(minLabFont, Math.min(g.r * 0.105, 19.5)) + "px";
+    const minDigitFont = g.r < 130 ? 21 : g.r < 165 ? 26 : 30;
+    heroRemainDigits.style.fontSize = Math.max(minDigitFont, Math.min(g.r * 0.165, 34)) + "px";
+    if (heroClothLift) heroClothLift.resize();
+    updateHeroClock();
   }
 
-  function updateHeroHud() {
-    if (heroTimeEl) heroTimeEl.textContent = formatTime24(heroClockSec);
-    if (heroPeriodEl) heroPeriodEl.textContent = getPeriodLabelForSec(heroClockSec, currentLang);
+  function updateHeroClock() {
+    const mins = ((heroClockSec / 60) % 720 + 720) % 720;
+    const minInHour = mins % 60;
+    const mAngleRad = minInHour * 6 * Math.PI / 180;
+    const hx = 88 * Math.sin(mAngleRad);
+    const hy = -88 * Math.cos(mAngleRad);
+    if (heroMinuteHand) {
+      heroMinuteHand.setAttribute("x2", hx.toFixed(2));
+      heroMinuteHand.setAttribute("y2", hy.toFixed(2));
+    }
+    if (heroHourHand) {
+      const hourDeg = (mins / 60) * 30 - 90 + 7.5;
+      heroHourHand.setAttribute("transform", "rotate(" + hourDeg.toFixed(2) + ")");
+    }
+    if (heroSecondHand) {
+      const sec = ((heroClockSec % 60) + 60) % 60;
+      heroSecondHand.setAttribute("transform", "rotate(" + (sec * 6).toFixed(3) + ")");
+    }
+    const remain = Math.max(0, PREP_DURATION_SEC - Math.floor(heroElapsedSec));
+    const mm = Math.floor(remain / 60);
+    const ss = remain % 60;
+    if (heroRemainDigits) {
+      heroRemainDigits.textContent = String(mm).padStart(2, "0") + ":" + String(ss).padStart(2, "0");
+    }
+    if (heroStageBadge) {
+      heroStageBadge.innerHTML = '<span class="stage-primary">' +
+        (remain > 0 ? "1교시 · 준비령 진행 중" : "1교시 · 본령 시작 대기") +
+        '</span>';
+    }
   }
 
-  function pointerToAngle(clientX, clientY) {
-    const rect = heroStage.getBoundingClientRect();
-    return Math.atan2(clientY - rect.top - heroGeometry.cy, clientX - rect.left - heroGeometry.cx);
+  function updateHeroStartAnimation(nowMs) {
+    const t = Math.max(0, nowMs - heroStartPerf);
+    const smooth = (v, duration) => {
+      const x = Math.max(0, Math.min(1, v / duration));
+      return x * x * (3 - 2 * x);
+    };
+    const easeSine = (v) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, v)));
+    if (heroClothLift) heroClothLift.setHeight(easeSine(t / 1600));
+    if (heroClockTicks) heroClockTicks.style.opacity = smooth(t - 1250, 400).toFixed(3);
+    if (heroClockHands) heroClockHands.style.opacity = smooth(t - 1650, 400).toFixed(3);
+    if (heroClockTitle) heroClockTitle.style.opacity = smooth(t - 2050, 400).toFixed(3);
+    if (heroClockLab) heroClockLab.style.opacity = smooth(t - 2050, 400).toFixed(3);
   }
 
+  let heroLastPointerAngle = null;
   if (heroStage) {
     heroStage.addEventListener("pointerdown", (e) => {
+      const g = heroGeometry;
       const rect = heroStage.getBoundingClientRect();
-      const dx = e.clientX - rect.left - heroGeometry.cx;
-      const dy = e.clientY - rect.top - heroGeometry.cy;
-      if (Math.hypot(dx, dy) <= heroGeometry.r * 1.2) {
+      const dx = e.clientX - rect.left - g.localCx;
+      const dy = e.clientY - rect.top - g.localCy;
+      if (Math.hypot(dx, dy) <= g.r * 1.18) {
         isHeroDragging = true;
-        lastDragAngle = pointerToAngle(e.clientX, e.clientY);
+        heroLastPointerAngle = Math.atan2(dy, dx);
+        try { heroStage.setPointerCapture(e.pointerId); } catch (_) {}
       }
     });
     heroStage.addEventListener("pointermove", (e) => {
-      if (!isHeroDragging || heroClothLift?.drag?.g) return;
-      const nextAngle = pointerToAngle(e.clientX, e.clientY);
-      let delta = nextAngle - lastDragAngle;
+      if (!isHeroDragging) return;
+      const rect = heroStage.getBoundingClientRect();
+      const next = Math.atan2(e.clientY - rect.top - heroGeometry.localCy,
+        e.clientX - rect.left - heroGeometry.localCx);
+      let delta = next - heroLastPointerAngle;
       if (delta > Math.PI) delta -= Math.PI * 2;
       if (delta < -Math.PI) delta += Math.PI * 2;
-      lastDragAngle = nextAngle;
-      heroClockSec = ((heroClockSec + (delta / (Math.PI * 2)) * 3600) % 86400 + 86400) % 86400;
-      updateHeroHud();
+      heroLastPointerAngle = next;
+      heroClockSec = ((heroClockSec + delta / (Math.PI * 2) * 3600) % 86400 + 86400) % 86400;
+      updateHeroClock();
     });
-    const endDrag = () => { isHeroDragging = false; lastDragAngle = null; };
-    heroStage.addEventListener("pointerup", endDrag);
-    heroStage.addEventListener("pointercancel", endDrag);
+    const endHeroDrag = () => { isHeroDragging = false; heroLastPointerAngle = null; };
+    heroStage.addEventListener("pointerup", endHeroDrag);
+    heroStage.addEventListener("pointercancel", endHeroDrag);
   }
 
-  // ------------------------------------------------------------------------
   // 3. How It Works: Lift Demo Canvas & Cue Sheet
   // ------------------------------------------------------------------------
   const liftCanvas = document.getElementById("liftDemoCanvas");
@@ -783,23 +871,16 @@
     lastFrameMs = nowMs;
 
     if (!isHeroDragging) {
-      heroClockSec = (heroClockSec + dt) % 86400;
-      updateHeroHud();
+      heroElapsedSec += dt;
+      heroClockSec = (START_CLOCK_SEC + heroElapsedSec) % 86400;
     }
+    updateHeroClock();
+    updateHeroStartAnimation(nowMs);
 
-    // Target lift based on selected phase
+    // The separate demo keeps its own lift phase; the hero uses the original
+    // csat_announcement WebGL membrane and Start timing above.
     const targetLift = liftPhase === "RISE" ? 0.65 + 0.3 * Math.sin(nowMs * 0.0025) : liftPhase === "HOLD" ? 1.0 : 0.12;
     liftAmount += (targetLift - liftAmount) * 0.1;
-
-    // Render Hero Canvas
-    if (heroCanvas) {
-      const ctx = heroCanvas.getContext("2d");
-      const rect = heroCanvas.getBoundingClientRect();
-      if (ctx && rect.width > 0) {
-        ctx.clearRect(0, 0, rect.width, rect.height);
-        drawClothLiftClock(ctx, heroGeometry.cx, heroGeometry.cy, heroGeometry.r, heroClockSec, activeThemeKey, 0.0, true);
-      }
-    }
 
     // Render How-It-Works Lift Demo Canvas
     if (liftCanvas) {
