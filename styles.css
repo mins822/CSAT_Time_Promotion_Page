@@ -8,7 +8,7 @@
   --ink-soft: #596173;
   --gold: #c6ad49;
   --silver: #ccd0d6;
-  --paper: #FFFFFF;
+  --paper: #ecebe9;
   --surface: #F6F6F6;
   --surface-2: #F2F2F2;
   --line: rgba(55,62,79,.13);
@@ -37,11 +37,11 @@ section[id]{scroll-margin-top:90px}
 .nav{
   position:fixed;top:0;left:0;right:0;z-index:40;
   display:flex;align-items:center;justify-content:space-between;
-  height:76px;padding:0 var(--gutter);background:rgba(255,255,255,.90);
+  height:76px;padding:0 var(--gutter);background:rgba(236,235,233,.90);
   border-bottom:1px solid transparent;backdrop-filter:blur(18px);
   -webkit-backdrop-filter:blur(18px);transition:background .25s,border-color .25s,box-shadow .25s
 }
-.nav--scrolled{background:rgba(255,255,255,.97);border-color:var(--line);box-shadow:0 6px 24px rgba(55,62,79,.045)}
+.nav--scrolled{background:rgba(236,235,233,.97);border-color:var(--line);box-shadow:0 6px 24px rgba(55,62,79,.045)}
 .nav__brand,.nav__badge{opacity:1;pointer-events:auto;transform:none}
 .nav__brand{display:inline-flex;align-items:center;font-size:17px;font-weight:750;letter-spacing:-.045em;gap:11px;white-space:nowrap}
 .nav__icon{width:36px;height:36px;border-radius:12px;box-shadow:none;flex:0 0 auto}
