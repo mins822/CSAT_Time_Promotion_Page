@@ -177,8 +177,11 @@ main#top{padding:0}
   padding-block:.08em;margin-block:-.08em;white-space:nowrap
 }
 .hero__clock-title-main,.hero__clock-title-suffix{display:inline-block;flex:0 0 auto}
+.hero__clock-title-track.is-area-title{
+  width:max-content;max-width:100%;justify-content:center
+}
 .hero__clock-title-track.is-area-title .hero__clock-title-main{
-  flex:0 0 3em;width:3em;text-align:right
+  flex:0 0 auto;width:auto;text-align:center
 }
 .hero__clock-title-track.is-area-title .hero__clock-title-suffix{
   flex:0 0 auto;white-space:nowrap
