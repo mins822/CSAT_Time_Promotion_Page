@@ -122,7 +122,7 @@ main#top{padding:0}
 .badge:hover{transform:translateY(-3px);box-shadow:0 13px 26px rgba(55,62,79,.18)}
 .badge--play{background:#252b3b;border-color:#252b3b;color:var(--paper);box-shadow:0 12px 28px rgba(25,30,43,.24)}
 .badge--play:hover{background:#1c2230;border-color:#1c2230;box-shadow:0 15px 32px rgba(25,30,43,.3)}
-.badge--soon{background:var(--surface);color:var(--ink);border-color:var(--line);box-shadow:none;opacity:.72}
+.badge--soon{display:none!important}
 .badge__text{display:flex;flex-direction:column;line-height:1.2;text-align:left}
 .badge__text small{font-size:9px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
 .badge__text strong{font-size:16px;font-weight:750}
