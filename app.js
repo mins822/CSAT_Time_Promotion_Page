@@ -354,19 +354,21 @@
   const heroClockTicks = document.getElementById("heroClockTicks");
   const heroClockHands = document.getElementById("heroClockHands");
   const heroClockFace = document.getElementById("heroClockFace");
-  const heroClockLab = document.getElementById("heroClockLab");
   const heroHourHand = document.getElementById("heroHourHand");
   const heroMinuteHand = document.getElementById("heroMinuteHand");
   const heroSecondHand = document.getElementById("heroSecondHand");
-  const heroRemainDigits = document.getElementById("heroRemainDigits");
-  const heroStageBadge = document.getElementById("heroStageBadge");
   const START_CLOCK_SEC = 8 * 3600 + 35 * 60;
-  const PREP_DURATION_SEC = 5 * 60;
   const heroStartPerf = performance.now();
   let heroElapsedSec = 0;
   let heroClockOffsetSec = 0;
   let heroGeometry = { cx: 0, cy: 0, r: 160 };
   let heroClothLift = null;
+  let heroCopyRevealStarted = false;
+  const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (prefersReducedMotion && heroSection) {
+    heroSection.classList.add("is-copy-revealed");
+    heroCopyRevealStarted = true;
+  }
 
   function getHeroGeometry() {
     if (!heroSection || !heroStage) return heroGeometry;
@@ -374,19 +376,16 @@
     const stageRect = heroStage.getBoundingClientRect();
     const w = stageRect.width;
     const h = stageRect.height;
-    const dockBottom = 24;
-    const dockTop = h - dockBottom - 46;
-    const dockClearTop = dockTop - 52;
-    const topClearance = 44;
-    const availVertSpan = Math.max(180, dockClearTop - topClearance);
-    const maxRByHeight = Math.max(68, (availVertSpan - 76) / 2.5);
-    const r = Math.min(w * 0.38, h * 0.27, maxRByHeight, 330);
-    const minCy = topClearance + r * 1.3 + 20;
-    const maxCy = dockClearTop - (r * 1.2 + 52);
-    const idealCy = h * 0.435;
+    const topClearance = Math.max(32, h * 0.055);
+    const bottomClearance = Math.max(28, h * 0.045);
+    const maxRByHeight = Math.max(68, (h - topClearance - bottomClearance - 58) / 2.6);
+    const r = Math.min(w * 0.38, h * 0.32, maxRByHeight, 330);
+    const minCy = topClearance + r * 1.3 + 18;
+    const maxCy = h - bottomClearance - r - 12;
+    const idealCy = h * 0.48;
     const localCy = minCy <= maxCy
       ? Math.max(minCy, Math.min(maxCy, idealCy))
-      : (minCy + maxCy) * 0.5;
+      : h * 0.5;
     return {
       cx: stageRect.left - heroRect.left + w * 0.5,
       cy: stageRect.top - heroRect.top + localCy,
@@ -401,10 +400,14 @@
   if (heroSection && heroStage && heroClothCanvas && window.ClothLift) {
     try {
       heroClothLift = new ClothLift(heroClothCanvas, { layout: () => getHeroGeometry() });
-      if (!heroClothLift.context) heroSection.dataset.clothliftFallback = "true";
-      else heroClothLift.setHeight(0);
+      if (!heroClothLift.isSupported) {
+        heroSection.dataset.clothliftFallback = "true";
+      } else {
+        delete heroSection.dataset.clothliftFallback;
+        heroClothLift.setLift(0, 1);
+      }
     } catch (error) {
-      console.error("Original ClothLift shader initialization failed:", error);
+      console.error("ClothLift initialization failed:", error);
       heroSection.dataset.clothliftFallback = "true";
     }
   }
@@ -423,14 +426,6 @@
     heroClockFace.style.top = (localY - g.r) + "px";
     heroClockFace.style.width = (2 * g.r) + "px";
     heroClockFace.style.height = (2 * g.r) + "px";
-    const labW = Math.min(g.stageWidth - 24, Math.max(2.34 * g.r, 304));
-    const minLabFont = g.r < 130 ? 13 : g.r < 165 ? 16 : 18;
-    heroClockLab.style.left = (localX - labW * 0.5) + "px";
-    heroClockLab.style.top = (localY + g.r * 1.18) + "px";
-    heroClockLab.style.width = labW + "px";
-    heroClockLab.style.fontSize = Math.max(minLabFont, Math.min(g.r * 0.105, 19.5)) + "px";
-    const minDigitFont = g.r < 130 ? 21 : g.r < 165 ? 26 : 30;
-    heroRemainDigits.style.fontSize = Math.max(minDigitFont, Math.min(g.r * 0.165, 34)) + "px";
     if (heroClothLift) heroClothLift.resize();
     updateHeroClock();
   }
@@ -453,20 +448,8 @@
       const sec = ((heroClockSec % 60) + 60) % 60;
       heroSecondHand.setAttribute("transform", "rotate(" + (sec * 6).toFixed(3) + ")");
     }
-    const remain = Math.max(0, PREP_DURATION_SEC - Math.floor(heroElapsedSec));
-    const mm = Math.floor(remain / 60);
-    const ss = remain % 60;
-    if (heroRemainDigits) {
-      heroRemainDigits.textContent = String(mm).padStart(2, "0") + ":" + String(ss).padStart(2, "0");
-    }
     if (heroClockTitle) {
       heroClockTitle.textContent = currentLang === "en" ? "Korean" : "국어 영역";
-    }
-    if (heroStageBadge) {
-      const label = currentLang === "en"
-        ? (remain > 0 ? "Period 1 · Preparation in progress" : "Period 1 · Main exam pending")
-        : (remain > 0 ? "1교시 · 준비령 진행 중" : "1교시 · 본령 시작 대기");
-      heroStageBadge.innerHTML = '<span class="stage-primary">' + label + '</span>';
     }
   }
 
@@ -476,12 +459,13 @@
       const x = Math.max(0, Math.min(1, v / duration));
       return x * x * (3 - 2 * x);
     };
-    const easeSine = (v) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, v)));
-    if (heroClothLift) heroClothLift.setHeight(easeSine(t / 1600));
     if (heroClockTicks) heroClockTicks.style.opacity = smooth(t - 1250, 400).toFixed(3);
     if (heroClockHands) heroClockHands.style.opacity = smooth(t - 1650, 400).toFixed(3);
     if (heroClockTitle) heroClockTitle.style.opacity = smooth(t - 2050, 400).toFixed(3);
-    if (heroClockLab) heroClockLab.style.opacity = smooth(t - 2050, 400).toFixed(3);
+    if (heroSection && !heroCopyRevealStarted && t >= 2500) {
+      heroCopyRevealStarted = true;
+      heroSection.classList.add("is-copy-revealed");
+    }
   }
 
   let heroLastPointerAngle = null;
@@ -887,8 +871,8 @@
     updateHeroClock();
     updateHeroStartAnimation(nowMs);
 
-    // The separate demo keeps its own lift phase; the hero uses the original
-    // csat_announcement WebGL membrane and Start timing above.
+    // The hero ClothLift transitions independently; this loop only updates
+    // the clock hands and the separate interactive demo below.
     const targetLift = liftPhase === "RISE" ? 0.65 + 0.3 * Math.sin(nowMs * 0.0025) : liftPhase === "HOLD" ? 1.0 : 0.12;
     liftAmount += (targetLift - liftAmount) * 0.1;
 
