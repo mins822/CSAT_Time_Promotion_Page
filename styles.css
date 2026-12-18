@@ -184,7 +184,7 @@ main#top{padding:0}
   flex:0 0 auto;width:auto;text-align:center
 }
 .hero__clock-title-track.is-area-title .hero__clock-title-suffix{
-  flex:0 0 auto;white-space:nowrap
+  flex:0 0 auto;margin-inline-start:.22em;white-space:nowrap
 }
 .stores{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .badge{
