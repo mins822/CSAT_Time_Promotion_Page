@@ -391,9 +391,10 @@
     const bottomClearance = Math.max(28, h * 0.045);
     const maxRByHeight = Math.max(68, (h - topClearance - bottomClearance - 58) / 2.6);
     const r = Math.min(w * 0.38, h * 0.32, maxRByHeight, 330);
-    const minCy = topClearance + r * 1.3 + 18;
+    const titleClearance = Math.max(72, h * 0.18);
+    const minCy = Math.max(topClearance + r, titleClearance + r + 24);
     const maxCy = h - bottomClearance - r - 12;
-    const idealCy = h * 0.48;
+    const idealCy = h * 0.56;
     const localCy = minCy <= maxCy
       ? Math.max(minCy, Math.min(maxCy, idealCy))
       : h * 0.5;
@@ -430,7 +431,7 @@
     const g = heroGeometry;
     const localX = g.localCx;
     const localY = g.localCy;
-    heroClockFace.style.left = (localX - g.r) + "px";
+    heroClockFace.style.left = (g.stageWidth * 0.5 - g.r) + "px";
     heroClockFace.style.top = (localY - g.r) + "px";
     heroClockFace.style.width = (2 * g.r) + "px";
     heroClockFace.style.height = (2 * g.r) + "px";
@@ -464,7 +465,7 @@
       const fullTitle = HERO_SUBJECT_LABELS.ko[index] || HERO_SUBJECT_LABELS.ko[0];
       return {
         main: fullTitle.replace(/ 영역$/, ""),
-        suffix: " 영역",
+        suffix: "영역",
         fixedAreaSuffix: true
       };
     }
