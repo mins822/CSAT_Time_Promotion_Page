@@ -459,10 +459,14 @@
     if (heroRemainDigits) {
       heroRemainDigits.textContent = String(mm).padStart(2, "0") + ":" + String(ss).padStart(2, "0");
     }
+    if (heroClockTitle) {
+      heroClockTitle.textContent = currentLang === "en" ? "Korean" : "국어 영역";
+    }
     if (heroStageBadge) {
-      heroStageBadge.innerHTML = '<span class="stage-primary">' +
-        (remain > 0 ? "1교시 · 준비령 진행 중" : "1교시 · 본령 시작 대기") +
-        '</span>';
+      const label = currentLang === "en"
+        ? (remain > 0 ? "Period 1 · Preparation in progress" : "Period 1 · Main exam pending")
+        : (remain > 0 ? "1교시 · 준비령 진행 중" : "1교시 · 본령 시작 대기");
+      heroStageBadge.innerHTML = '<span class="stage-primary">' + label + '</span>';
     }
   }
 
