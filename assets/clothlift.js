@@ -178,27 +178,40 @@ class ClothLift {
     ctx.fillRect(0, 0, width, height);
     if (lift <= 0.001) return;
 
-    const offset = R * 0.075 * lift;
-    const shadow = ctx.createRadialGradient(
-      cx + offset, cy + offset, R * 0.58,
-      cx + offset, cy + offset, R * 1.42
-    );
-    shadow.addColorStop(0, "rgba(43,29,22,0)");
-    shadow.addColorStop(0.62, `rgba(43,29,22,${0.025 * lift})`);
-    shadow.addColorStop(0.82, `rgba(43,29,22,${0.15 * lift})`);
-    shadow.addColorStop(1, "rgba(43,29,22,0)");
-    ctx.fillStyle = shadow;
-    ctx.fillRect(0, 0, width, height);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1, 0.94);
+    ctx.globalAlpha = lift;
+    ctx.shadowColor = "rgba(35,31,28,.34)";
+    ctx.shadowBlur = R * 0.16 * lift;
+    ctx.shadowOffsetX = R * 0.055 * lift;
+    ctx.shadowOffsetY = R * 0.09 * lift;
 
-    const sheen = ctx.createRadialGradient(
-      cx - R * 0.26, cy - R * 0.32, R * 0.06,
-      cx, cy, R * 1.22
-    );
-    sheen.addColorStop(0, `rgba(255,255,255,${0.24 * lift})`);
-    sheen.addColorStop(0.55, `rgba(255,255,255,${0.12 * lift})`);
-    sheen.addColorStop(0.9, "rgba(255,255,255,0)");
+    const face = ctx.createRadialGradient(-R * 0.3, -R * 0.36, R * 0.04, 0, 0, R * 1.18);
+    face.addColorStop(0, "#fffefa");
+    face.addColorStop(0.58, "#f8f7f3");
+    face.addColorStop(0.9, "#eeede9");
+    face.addColorStop(1, "#e7e6e2");
+    ctx.beginPath();
+    ctx.arc(0, 0, R, 0, Math.PI * 2);
+    ctx.fillStyle = face;
+    ctx.fill();
+
+    ctx.shadowColor = "transparent";
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.lineWidth = Math.max(0.6, R * 0.004);
+    ctx.strokeStyle = `rgba(90,86,80,${0.09 * lift})`;
+    ctx.stroke();
+
+    const sheen = ctx.createRadialGradient(-R * 0.34, -R * 0.4, R * 0.02, -R * 0.1, -R * 0.1, R * 1.1);
+    sheen.addColorStop(0, `rgba(255,255,255,${0.32 * lift})`);
+    sheen.addColorStop(0.6, `rgba(255,255,255,${0.12 * lift})`);
+    sheen.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = sheen;
-    ctx.fillRect(0, 0, width, height);
+    ctx.fill();
+    ctx.restore();
   }
 
   destroy() {
