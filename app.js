@@ -390,6 +390,7 @@
       cx: stageRect.left - heroRect.left + w * 0.5,
       cy: stageRect.top - heroRect.top + localCy,
       r,
+      R: r,
       localCx: w * 0.5,
       localCy,
       stageWidth: w,
