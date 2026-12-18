@@ -350,6 +350,7 @@
   const heroSection = document.querySelector(".hero");
   const heroStage = document.querySelector(".hero__stage");
   const heroClothCanvas = document.getElementById("heroClothCanvas");
+  const heroClockTitle = document.getElementById("heroClockTitle");
   const heroClockTicks = document.getElementById("heroClockTicks");
   const heroClockHands = document.getElementById("heroClockHands");
   const heroClockFace = document.getElementById("heroClockFace");
@@ -357,6 +358,13 @@
   const heroMinuteHand = document.getElementById("heroMinuteHand");
   const heroSecondHand = document.getElementById("heroSecondHand");
   const START_CLOCK_SEC = 8 * 3600 + 35 * 60;
+  const HERO_SUBJECT_LABELS = {
+    ko: ["국어 영역", "수학 영역", "영어 영역", "한국사 영역", "탐구 제1선택", "탐구 제2선택", "제2외국어 / 한문"],
+    en: ["Korean", "Mathematics", "English", "Korean History", "Inquiry (1st)", "Inquiry (2nd)", "2nd Foreign Lang."]
+  };
+  let heroSubjectIndex = 0;
+  let heroSubjectRotationStarted = false;
+  let heroSubjectRotationTimer = null;
   const heroStartPerf = performance.now();
   let heroElapsedSec = 0;
   let heroClockOffsetSec = 0;
@@ -444,6 +452,28 @@
       const sec = ((heroClockSec % 60) + 60) % 60;
       heroSecondHand.setAttribute("transform", "rotate(" + (sec * 6).toFixed(3) + ")");
     }
+    updateHeroSubjectTitle();
+  }
+
+  function updateHeroSubjectTitle(animate = false) {
+    if (!heroClockTitle) return;
+    const labels = currentLang === "en" ? HERO_SUBJECT_LABELS.en : HERO_SUBJECT_LABELS.ko;
+    heroClockTitle.textContent = labels[heroSubjectIndex] || labels[0];
+    if (animate && typeof heroClockTitle.animate === "function") {
+      heroClockTitle.animate(
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 300, easing: "ease-in-out" }
+      );
+    }
+  }
+
+  function startHeroSubjectRotation() {
+    if (heroSubjectRotationStarted || !heroClockTitle) return;
+    heroSubjectRotationStarted = true;
+    heroSubjectRotationTimer = window.setInterval(() => {
+      heroSubjectIndex = (heroSubjectIndex + 1) % HERO_SUBJECT_LABELS.ko.length;
+      updateHeroSubjectTitle(true);
+    }, 3000);
   }
 
   function updateHeroStartAnimation(nowMs) {
@@ -454,6 +484,8 @@
     };
     if (heroClockTicks) heroClockTicks.style.opacity = smooth(t - 1250, 400).toFixed(3);
     if (heroClockHands) heroClockHands.style.opacity = smooth(t - 1650, 400).toFixed(3);
+    if (heroClockTitle) heroClockTitle.style.opacity = smooth(t - 2050, 400).toFixed(3);
+    if (t >= 2500) startHeroSubjectRotation();
     if (heroSection && !heroCopyRevealStarted && t >= 2500) {
       heroCopyRevealStarted = true;
       heroSection.classList.add("is-copy-revealed");
