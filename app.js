@@ -474,7 +474,7 @@
       const fullTitle = HERO_SUBJECT_LABELS.ko[index] || HERO_SUBJECT_LABELS.ko[0];
       return {
         main: fullTitle.replace(/ 영역$/, ""),
-        suffix: "영역",
+        suffix: " 영역",
         fixedAreaSuffix: true
       };
     }
