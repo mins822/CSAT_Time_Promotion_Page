@@ -350,7 +350,6 @@
   const heroSection = document.querySelector(".hero");
   const heroStage = document.querySelector(".hero__stage");
   const heroClothCanvas = document.getElementById("heroClothCanvas");
-  const heroClockTitle = document.getElementById("heroClockTitle");
   const heroClockTicks = document.getElementById("heroClockTicks");
   const heroClockHands = document.getElementById("heroClockHands");
   const heroClockFace = document.getElementById("heroClockFace");
@@ -419,10 +418,6 @@
     const g = heroGeometry;
     const localX = g.localCx;
     const localY = g.localCy;
-    const titleSize = Math.max(g.r < 130 ? 20 : 26, Math.min(g.r * 0.2, 58));
-    heroClockTitle.style.left = localX + "px";
-    heroClockTitle.style.top = (localY - g.r * 1.3) + "px";
-    heroClockTitle.style.fontSize = titleSize + "px";
     heroClockFace.style.left = (localX - g.r) + "px";
     heroClockFace.style.top = (localY - g.r) + "px";
     heroClockFace.style.width = (2 * g.r) + "px";
@@ -449,9 +444,6 @@
       const sec = ((heroClockSec % 60) + 60) % 60;
       heroSecondHand.setAttribute("transform", "rotate(" + (sec * 6).toFixed(3) + ")");
     }
-    if (heroClockTitle) {
-      heroClockTitle.textContent = currentLang === "en" ? "Korean" : "국어 영역";
-    }
   }
 
   function updateHeroStartAnimation(nowMs) {
@@ -462,7 +454,6 @@
     };
     if (heroClockTicks) heroClockTicks.style.opacity = smooth(t - 1250, 400).toFixed(3);
     if (heroClockHands) heroClockHands.style.opacity = smooth(t - 1650, 400).toFixed(3);
-    if (heroClockTitle) heroClockTitle.style.opacity = smooth(t - 2050, 400).toFixed(3);
     if (heroSection && !heroCopyRevealStarted && t >= 2500) {
       heroCopyRevealStarted = true;
       heroSection.classList.add("is-copy-revealed");
