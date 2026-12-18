@@ -1,35 +1,64 @@
 class ClothLift {
-  constructor(cv, options) {
-    this.cv=cv; this.o=options; this.box=cv.parentElement; this.dpr=Math.min(window.devicePixelRatio||1,2);
-    this.W=0; this.Hc=0; this.drag=null; this.run=false;
-    const gl=this.gl=cv.getContext("webgl",{antialias:false,alpha:false});
-    if(!gl){this.box.dataset.clothliftFallback="true";return;}
-    const shader=(type,source)=>{const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;};
-    const program=gl.createProgram();
-    gl.attachShader(program,shader(gl.VERTEX_SHADER,"attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}"));
-    gl.attachShader(program,shader(gl.FRAGMENT_SHADER,ClothLift.FS));gl.linkProgram(program);
-    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
-    gl.useProgram(program);this.program=program;gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-    const loc=gl.getAttribLocation(program,"p");gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-    this.U={};["uRes","uB","uSh","uN","uS","uP"].forEach(k=>this.U[k]=gl.getUniformLocation(program,k));
-    this.S=options.shapes.map(shape=>{const el=document.createElement("div");el.className="lb";el.setAttribute("aria-hidden","true");this.box.appendChild(el);return Object.assign({w:1,h:1,x:0,y:0,tx:0,ty:0,vx:0,vy:0,hx:0,hy:0,fx:0,fy:0,sc:1,tsc:1,vs:0,H:0,hf:0,ht:0,t0:0,dur:1,moved:false,el},shape);});
-    this.loop=now=>this.frame(now);this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.box);this.resize();this.bind();this.kick();
+  constructor(canvas, options = {}) {
+    this.canvas = canvas; this.options = options;
+    this.context = canvas.getContext("webgl", {antialias:false,alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:true,powerPreference:"high-performance"}) ||
+      canvas.getContext("webgl", {antialias:false,alpha:true,preserveDrawingBuffer:true});
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.H = 0; this.fromH = 0; this.toH = 0; this.transitionStart = 0; this.transitionDuration = 1600; this.raf = 0;
+    this.geometry = {cx:0,cy:0,R:1};
+    if (!this.context) return;
+    this.initProgram();
+    this.resize = this.resize.bind(this);
+    this.observer = new ResizeObserver(this.resize);
+    this.observer.observe(canvas.parentElement);
+    window.addEventListener("resize", this.resize, {passive:true});
+    this.resize(); this.draw();
   }
-  dims(s){const k=s.sc,hw=s.w/2*k*(s.type===2?.9:1),hh=s.h/2*k;return[hw,hh,s.type===1?Math.min(s.r*k,hw,hh):(s.r||0)];}
-  sd(s,x,y){const[hw,hh,rr]=this.dims(s);if(s.type===0)return Math.hypot(x,y)-hw;if(s.type===1){const a=Math.abs(x)-hw+rr,b=Math.abs(y)-hh+rr;return Math.hypot(Math.max(a,0),Math.max(b,0))+Math.min(Math.max(a,b),0)-rr;}return(Math.hypot(x,y)-hw*(1+.11*Math.cos(rr*Math.atan2(y,x))))*.85;}
-  hit(x,y){for(let i=this.S.length-1;i>=0;i--){const s=this.S[i];if(this.sd(s,x-s.x,y-s.y)<=0)return s;}return null;}
-  resize(){const W=this.box.clientWidth;if(!W)return;const L=this.o.layout(W,this.box.clientHeight);this.W=W;this.Hc=L.h;this.cv.style.height=L.h+"px";this.cv.width=Math.round(W*this.dpr);this.cv.height=Math.round(L.h*this.dpr);this.S.forEach((s,i)=>{const p=L.pos[i];s.w=p.w;s.h=p.h;s.hx=p.x;s.hy=p.y;if(s.moved){s.x=s.tx=s.fx*W;s.y=s.ty=s.fy*L.h;}else{s.x=s.tx=p.x;s.y=s.ty=p.y;}});this.kick();}
-  place(s,x,y){const m=Math.max(s.w,s.h)/2,X=Math.min(Math.max(x,m),this.W-m),Y=Math.min(Math.max(y,m),this.Hc-m);s.tx=X;s.ty=Y;s.fx=X/this.W;s.fy=Y/this.Hc;s.moved=true;}
-  setLift(index,to){const s=typeof index==="number"?this.S[index]:index;if(!s)return;s.hf=s.H;s.ht=to;s.t0=performance.now();s.dur=Math.max((to>s.H?1600:1200)*Math.abs(to-s.H),1);this.kick();}
-  toggle(s){this.setLift(s,s.ht?0:1);}
-  toggleAll(){const up=!this.S.every(s=>s.ht);this.S.forEach((s,i)=>setTimeout(()=>this.setLift(s,up?1:0),i*90));}
-  goHome(){this.S.forEach(s=>{s.tx=s.hx;s.ty=s.hy;s.tsc=1;s.moved=false;});this.kick();}
-  bind(){const cv=this.cv,point=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];};cv.oncontextmenu=e=>e.preventDefault();cv.addEventListener("touchmove",e=>{if(this.drag&&this.drag.g)e.preventDefault();},{passive:false});cv.addEventListener("pointerdown",e=>{const[x,y]=point(e),s=this.hit(x,y);if(!s)return;cv.setPointerCapture(e.pointerId);const d=this.drag={s,x0:x,y0:y,ox:x-s.x,oy:y-s.y,g:false,c:false};d.t=setTimeout(()=>{d.g=true;s.tsc=1.28;if(!s.ht)this.setLift(s,1);if(navigator.vibrate)navigator.vibrate(12);this.kick();},380);});cv.addEventListener("pointermove",e=>{const d=this.drag;if(!d)return;const[x,y]=point(e);if(!d.g){if(Math.hypot(x-d.x0,y-d.y0)>8){clearTimeout(d.t);d.c=true;}return;}this.place(d.s,x-d.ox,y-d.oy);this.kick();});const end=(e,ok)=>{const d=this.drag;if(!d)return;clearTimeout(d.t);this.drag=null;if(d.g)d.s.tsc=1;else if(ok&&!d.c)this.toggle(d.s);this.kick();};cv.addEventListener("pointerup",e=>end(e,true));cv.addEventListener("pointercancel",e=>end(e,false));}
-  kick(){if(this.gl&&!this.run){this.run=true;this.last=0;requestAnimationFrame(this.loop);}}
-  spring(o,k,t,v,K,Z,dt){const a=-K*(o[k]-o[t])-2*Z*Math.sqrt(K)*o[v];o[v]+=a*dt;o[k]+=o[v]*dt;return Math.abs(o[k]-o[t])>.02||Math.abs(o[v])>.02;}
-  frame(now){const dt=Math.min((now-(this.last||now))/1000,.033);this.last=now;let busy=false;for(const s of this.S){if(s.H!==s.ht){const p=Math.min(Math.max((now-s.t0)/s.dur,0),1);s.H=p<1?s.hf+(s.ht-s.hf)*(.5-.5*Math.cos(Math.PI*p)):s.ht;if(p<1)busy=true;}const a=this.spring(s,"x","tx","vx",220,.9,dt),b=this.spring(s,"y","ty","vy",220,.9,dt),c=this.spring(s,"sc","tsc","vs",260,.5,dt);if(a||b||c)busy=true;else{s.x=s.tx;s.y=s.ty;s.sc=s.tsc;s.vx=s.vy=s.vs=0;}}this.draw();this.run=busy||!!this.drag;if(this.run)requestAnimationFrame(this.loop);}
-  draw(){const gl=this.gl,d=this.dpr,n=this.S.length,S=new Float32Array(48),P=new Float32Array(48);let refSum=0;this.S.forEach((s,i)=>{const[hw,hh,rr]=this.dims(s),ref=s.type===2?hw:Math.min(hw,hh);refSum+=ref*d;const ex=Math.min(Math.max((s.sc-1)/.28,0),1);S.set([s.x*d,(this.Hc-s.y)*d,hw*d,hh*d],i*4);P.set([s.type,s.type===2?rr:rr*d,s.H*(1+.3*ex),ref*d],i*4);});gl.viewport(0,0,this.cv.width,this.cv.height);gl.uniform2f(this.U.uRes,this.cv.width,this.cv.height);gl.uniform1f(this.U.uB,1);gl.uniform1f(this.U.uSh,.016*refSum/n);gl.uniform1i(this.U.uN,n);gl.uniform4fv(this.U.uS,S);gl.uniform4fv(this.U.uP,P);gl.drawArrays(gl.TRIANGLES,0,3);}
+  initProgram() {
+    const gl = this.context;
+    const compile = (type, source) => {
+      const shader = gl.createShader(type); gl.shaderSource(shader, source); gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) || "Shader compile failed");
+      return shader;
+    };
+    const program = gl.createProgram();
+    gl.attachShader(program, compile(gl.VERTEX_SHADER, ClothLift.VS));
+    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, ClothLift.FS)); gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || "Program link failed");
+    this.program = program; gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(program, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+    this.U = {}; ["uRes","uC","uR","uH","uB","uS"].forEach(k => this.U[k] = gl.getUniformLocation(program,k));
+  }
+  resize() {
+    const gl = this.context; if (!gl) return;
+    const rect = this.canvas.parentElement.getBoundingClientRect(), w = Math.max(1,rect.width), h = Math.max(1,rect.height);
+    this.dpr = Math.min(window.devicePixelRatio || 1,2);
+    this.canvas.width = Math.max(1,Math.round(w*this.dpr)); this.canvas.height = Math.max(1,Math.round(h*this.dpr));
+    this.geometry = this.options.layout ? this.options.layout(w,h,rect) : {cx:w/2,cy:h*.435,R:Math.min(w*.38,h*.27,330)};
+    gl.viewport(0,0,this.canvas.width,this.canvas.height); this.draw();
+  }
+  setLift(_index,target) {
+    this.fromH = this.H; this.toH = Math.max(0,Math.min(1,target)); this.transitionStart = performance.now();
+    if (!this.raf) this.raf = requestAnimationFrame(now => this.frame(now));
+  }
+  setHeight(value) { this.H = Math.max(0,Math.min(1,value)); this.fromH=this.toH=this.H; this.draw(); }
+  frame(now) {
+    const p = Math.max(0,Math.min(1,(now-this.transitionStart)/this.transitionDuration)), e=.5-.5*Math.cos(Math.PI*p);
+    this.H = this.fromH+(this.toH-this.fromH)*e; this.draw();
+    if (p<1) this.raf=requestAnimationFrame(next=>this.frame(next)); else {this.H=this.toH;this.raf=0;this.draw();}
+  }
+  draw() {
+    const gl=this.context; if(!gl||!this.program)return;
+    const d=this.dpr,{cx,cy,R}=this.geometry;
+    gl.useProgram(this.program); gl.uniform2f(this.U.uRes,this.canvas.width,this.canvas.height);
+    gl.uniform2f(this.U.uC,cx*d,(this.canvas.height/d-cy)*d); gl.uniform1f(this.U.uR,R*d);
+    gl.uniform1f(this.U.uH,this.H); gl.uniform1f(this.U.uB,1); gl.uniform1f(this.U.uS,0);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  destroy(){if(this.raf)cancelAnimationFrame(this.raf);this.observer?.disconnect();window.removeEventListener("resize",this.resize);}
 }
-ClothLift.FS="precision highp float;uniform vec2 uRes;uniform float uB,uSh;uniform int uN;uniform vec4 uS[12],uP[12];float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float sdf(vec2 f,vec4 s,vec4 p){vec2 q=f-s.xy;if(p.x<.5)return length(q)-s.z;if(p.x<1.5){vec2 a=abs(q)-s.zw+p.y;return length(max(a,0.))+min(max(a.x,a.y),0.)-p.y;}return(length(q)-s.z*(1.+.11*cos(p.y*atan(q.y,q.x))))*.85;}float memz(float d,float H,float ref){float fil=.036*(1.3-.3*H)*ref,L=.135*(.55+.45*sqrt(H))*ref,h=.34*H*ref;float s=clamp((d+fil)/(2.*fil),0.,1.);float de=max(d-fil,0.)+fil*s*s*s*(2.-s);float u=de/L,u1=1.+u;float core=pow(u1,-1.75)*exp(-.08*u*u/u1);float w=clamp(1.-u/2.5,0.,1.);return h*core*w*w*w*(10.-15.*w+6.*w*w);}float height(vec2 f){float z=0.;for(int i=0;i<12;i++){if(i>=uN)break;float H=uP[i].z;if(H>1e-4)z=max(z,memz(sdf(f,uS[i],uP[i]),H,uP[i].w));}return z;}void main(){vec2 f=gl_FragCoord.xy;float e=1.5;float hb=height(f);vec2 g=vec2(height(f+vec2(e,0.))-hb,height(f+vec2(0.,e))-hb)/e;vec2 wv=f*1.9;vec2 mb=.01*vec2(cos(wv.x)*sin(wv.y),sin(wv.x)*cos(wv.y));vec3 n=normalize(vec3(-g-mb,1.));vec3 L=normalize(vec3(-.6,.6,.42));float diff=dot(n,L)-L.z;float occ=0.;for(int i=1;i<=16;i++){float t=float(i)*uSh;occ=max(occ,max(0.,(height(f+L.xy*t)-hb)/(t+.75*uSh)));}float sh=1.-occ/(1.+1.15*occ);float lf=dot(f/uRes-.5,vec2(-.7,.7));float gg=diff<0.?.36*diff:.16*diff/(1.+1.6*diff);vec3 cloth=vec3(.945,.94,.935)*(.98+gg)*(1.-.34*(1.-sh))*(1.+.10*lf);vec3 hi=max(cloth-.9,0.);cloth=min(cloth,vec3(.9))+hi/(1.+10.*hi);vec3 dark=(vec3(.035,.037,.04)+vec3(.16,.17,.18)*max(diff,0.))*(1.-.5*(1.-sh));gl_FragColor=vec4(mix(dark,cloth,uB)+(hash(f)-.5)/255.,1.);}";
-window.ClothLift=ClothLift;
+ClothLift.VS = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
+ClothLift.FS = "precision highp float;\nuniform vec2 uRes,uC;uniform float uR,uH,uB,uS;\nfloat hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\nvec2 evalMembrane(float r,float H){if(H<=1e-5)return vec2(0.);float fillet=.036*(1.3-.3*H);float rInner=1.-fillet,rOuter=1.+fillet,width=2.*fillet;float L=.135*(.55+.45*sqrt(H));float decayP=1.75,uMax=2.5;float h=.34*H;float s=clamp((r-rInner)/width,0.,1.);float dEff=max(r-rOuter,0.)+fillet*s*s*s*(2.-s);float ddDr=s*s*(3.-2.*s);float u=dEff/L;float u1=1.+u;float core=pow(u1,-decayP)*exp(-.08*u*u/u1);float dcoreDu=core*(-decayP/u1-(.16*u+.08*u*u)/(u1*u1));float w=clamp(1.-u/uMax,0.,1.);float win=w*w*w*(10.-15.*w+6.*w*w);float dwinDu=u<uMax?-30.*w*w*(1.-w)*(1.-w)/uMax:0.;float factor=core*win;float dfdu=dcoreDu*win+core*dwinDu;float z=h*factor;float dzdr=(h/L)*dfdu*ddDr;return vec2(z,dzdr);}\nvoid main(){vec2 f=gl_FragCoord.xy,q=(f-uC)/uR;float r=length(q);vec2 dir=r>1e-5?q/r:vec2(1.,0.);vec2 mem=evalMembrane(r,uH);float hb=mem.x,dzdr=mem.y;vec2 grad=dzdr*dir;vec2 wv=f*1.9;vec2 mb=.01*vec2(cos(wv.x)*sin(wv.y),sin(wv.x)*cos(wv.y));vec3 n=normalize(vec3(-grad.x-mb.x,-grad.y-mb.y,1.));vec3 L=normalize(vec3(-.6,.6,.42));float diff=dot(n,L)-L.z;float occ=0.;if(uH>1e-4&&r>.96){for(int i=1;i<=16;i++){float t=float(i)*.016;float rs=length(q+L.xy*t);float zs=evalMembrane(rs,uH).x;occ=max(occ,max(0.,(zs-hb)/(t+.012)));}}float shDrop=occ/(1.+1.15*occ);float sh=1.-shDrop;float lf=dot(f/uRes-.5,vec2(-.7,.7));float g=diff<0.?.36*diff:.16*diff/(1.+1.6*diff);vec3 cloth=vec3(.945,.94,.935)*(.98+g)*(1.-.34*(1.-sh))*(1.+.10*lf);vec3 hi=max(cloth-.9,0.);cloth=min(cloth,vec3(.9))+hi/(1.+10.*hi);vec3 sepia=vec3(.915,.872,.788)*(.98+g)*(1.-.34*(1.-sh))*(1.+.10*lf);vec3 shi=max(sepia-.88,0.);sepia=min(sepia,vec3(.88))+shi/(1.+10.*shi);vec3 dark=(vec3(.035,.037,.04)+vec3(.16,.17,.18)*max(diff,0.))*(1.-.5*(1.-sh));vec3 baseCol=mix(dark,cloth,uB);vec3 col=mix(baseCol,sepia,uS)+(hash(f)-.5)/255.;gl_FragColor=vec4(col,1.);}";
+window.ClothLift = ClothLift;
