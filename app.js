@@ -349,6 +349,7 @@
   // 2. Hero clock: reproduce csat_announcement Start state
   const heroSection = document.querySelector(".hero");
   const heroStage = document.querySelector(".hero__stage");
+  const heroClockComposition = document.getElementById("heroClockComposition");
   const heroClothCanvas = document.getElementById("heroClothCanvas");
   const heroClockTitle = document.getElementById("heroClockTitle");
   const heroClockTitleTrack = document.getElementById("heroClockTitleTrack");
@@ -382,31 +383,46 @@
   }
 
   function getHeroGeometry() {
-    if (!heroSection || !heroStage) return heroGeometry;
+    if (!heroSection || !heroStage || !heroClockComposition || !heroClockFace) return heroGeometry;
+
     const heroRect = heroSection.getBoundingClientRect();
     const stageRect = heroStage.getBoundingClientRect();
-    const w = stageRect.width;
-    const h = stageRect.height;
-    const topClearance = Math.max(32, h * 0.055);
-    const bottomClearance = Math.max(28, h * 0.045);
-    const maxRByHeight = Math.max(68, (h - topClearance - bottomClearance - 58) / 2.6);
-    const r = Math.min(w * 0.38, h * 0.32, maxRByHeight, 330);
-    const titleClearance = Math.max(72, h * 0.18);
-    const minCy = Math.max(topClearance + r, titleClearance + r + 24);
-    const maxCy = h - bottomClearance - r - 12;
-    const idealCy = h * 0.56;
-    const localCy = minCy <= maxCy
-      ? Math.max(minCy, Math.min(maxCy, idealCy))
-      : h * 0.5;
+    const compositionStyle = getComputedStyle(heroClockComposition);
+    const stageWidth = stageRect.width;
+    const stageHeight = stageRect.height;
+
+    const titleHeight = heroClockTitle
+      ? heroClockTitle.getBoundingClientRect().height
+      : 0;
+    const compositionPadding =
+      (parseFloat(compositionStyle.paddingTop) || 0) +
+      (parseFloat(compositionStyle.paddingBottom) || 0);
+    const compositionGap = parseFloat(compositionStyle.rowGap) ||
+      parseFloat(compositionStyle.gap) || 24;
+    const availableRadius = Math.max(
+      56,
+      (stageHeight - titleHeight - compositionPadding - compositionGap) * 0.5
+    );
+    const r = Math.min(stageWidth * 0.38, stageHeight * 0.32, availableRadius, 330);
+
+    heroClockFace.style.width = (2 * r) + "px";
+    heroClockFace.style.height = (2 * r) + "px";
+
+    const faceRect = heroClockFace.getBoundingClientRect();
+    const localCx = faceRect.left - stageRect.left + faceRect.width * 0.5;
+    const localCy = faceRect.top - stageRect.top + faceRect.height * 0.5;
+
     return {
-      cx: stageRect.left - heroRect.left + w * 0.5,
+      cx: stageRect.left - heroRect.left + localCx,
       cy: stageRect.top - heroRect.top + localCy,
       r,
       R: r,
-      localCx: w * 0.5,
+      localCx,
       localCy,
-      stageWidth: w,
-      stageHeight: h
+      stageWidth,
+      stageHeight,
+      compositionWidth: heroClockComposition.getBoundingClientRect().width,
+      compositionHeight: heroClockComposition.getBoundingClientRect().height
     };
   }
 
@@ -426,15 +442,8 @@
   }
 
   function resizeHeroCanvas() {
-    if (!heroSection || !heroStage || !heroClockFace) return;
+    if (!heroSection || !heroStage || !heroClockComposition || !heroClockFace) return;
     heroGeometry = getHeroGeometry();
-    const g = heroGeometry;
-    const localX = g.localCx;
-    const localY = g.localCy;
-    heroClockFace.style.left = (g.stageWidth * 0.5 - g.r) + "px";
-    heroClockFace.style.top = (localY - g.r) + "px";
-    heroClockFace.style.width = (2 * g.r) + "px";
-    heroClockFace.style.height = (2 * g.r) + "px";
     if (heroClothLift) heroClothLift.resize();
     updateHeroClock();
   }
