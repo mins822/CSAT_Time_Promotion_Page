@@ -178,13 +178,13 @@ main#top{padding:0}
 }
 .hero__clock-title-main,.hero__clock-title-suffix{display:inline-block;flex:0 0 auto}
 .hero__clock-title-track.is-area-title{
-  width:max-content;max-width:100%;justify-content:center;column-gap:0.333333em
+  width:max-content;max-width:100%;justify-content:center;column-gap:0
 }
 .hero__clock-title-track.is-area-title .hero__clock-title-main{
   flex:0 0 auto;width:auto;text-align:center
 }
 .hero__clock-title-track.is-area-title .hero__clock-title-suffix{
-  flex:0 0 auto;margin-inline-start:0;white-space:nowrap
+  flex:0 0 auto;margin-inline-start:0.333333em;white-space:nowrap
 }
 .stores{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .badge{
