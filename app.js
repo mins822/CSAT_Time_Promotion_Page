@@ -368,6 +368,7 @@
   };
   let heroSubjectIndex = 0;
   let heroSubjectTitleAnimation = null;
+  let heroSubjectSuffixAnimation = null;
   let heroSubjectRotationStarted = false;
   let heroSubjectRotationTimer = null;
   const heroStartPerf = performance.now();
@@ -502,6 +503,10 @@
         heroSubjectTitleAnimation.cancel();
         heroSubjectTitleAnimation = null;
       }
+      if (heroSubjectSuffixAnimation) {
+        heroSubjectSuffixAnimation.cancel();
+        heroSubjectSuffixAnimation = null;
+      }
       setHeroSubjectTitleParts(nextParts);
       return;
     }
@@ -514,6 +519,14 @@
       heroSubjectTitleAnimation.cancel();
       heroSubjectTitleAnimation = null;
     }
+    if (heroSubjectSuffixAnimation) {
+      heroSubjectSuffixAnimation.cancel();
+      heroSubjectSuffixAnimation = null;
+    }
+
+    const suffixStartX = animateMainOnly
+      ? heroClockTitleSuffix.getBoundingClientRect().left
+      : null;
 
     const exitAnimation = target.animate(
       [
@@ -527,6 +540,26 @@
     exitAnimation.onfinish = () => {
       if (heroSubjectTitleAnimation !== exitAnimation) return;
       setHeroSubjectTitleParts(nextParts);
+
+      if (animateMainOnly && Number.isFinite(suffixStartX)) {
+        const nextSuffixX = heroClockTitleSuffix.getBoundingClientRect().left;
+        const horizontalDelta = suffixStartX - nextSuffixX;
+        if (Math.abs(horizontalDelta) > 0.5) {
+          const suffixShiftAnimation = heroClockTitleSuffix.animate(
+            [
+              { transform: `translateX(${horizontalDelta.toFixed(2)}px)` },
+              { transform: "translateX(0px)" }
+            ],
+            { duration: 480, easing: "cubic-bezier(.22,1,.36,1)" }
+          );
+          heroSubjectSuffixAnimation = suffixShiftAnimation;
+          suffixShiftAnimation.onfinish = () => {
+            if (heroSubjectSuffixAnimation === suffixShiftAnimation) {
+              heroSubjectSuffixAnimation = null;
+            }
+          };
+        }
+      }
 
       const enterAnimation = target.animate(
         [
