@@ -349,30 +349,40 @@
   // 2. Hero Interactive ClothLift Clock
   // ------------------------------------------------------------------------
   const heroCanvas = document.getElementById("heroClockCanvas");
+  const heroStage = heroCanvas?.parentElement;
   const heroTimeEl = document.getElementById("heroClockTime");
   const heroPeriodEl = document.getElementById("heroClockPeriod");
   let heroGeometry = { cx: 0, cy: 0, r: 160 };
+  let heroClothLift = null;
+
+  if (heroStage && document.getElementById("heroClothCanvas") && window.ClothLift) {
+    try {
+      heroClothLift = new ClothLift(document.getElementById("heroClothCanvas"), {
+        shapes: [{ type: 0, t1: "", t2: "" }],
+        layout: (w, h) => {
+          const height = Math.max(1, h || heroStage.clientHeight);
+          const radius = Math.min(w * 0.38, height * 0.27, 330);
+          return { h: height, pos: [{ x: w * 0.5, y: height * 0.435, w: radius * 2, h: radius * 2 }] };
+        }
+      });
+      if (!heroClothLift.gl) heroStage.dataset.clothliftFallback = "true";
+      else heroClothLift.setLift(0, 0.92);
+    } catch (error) {
+      console.error("ClothLift initialization failed:", error);
+      heroStage.dataset.clothliftFallback = "true";
+    }
+  }
 
   function resizeHeroCanvas() {
-    if (!heroCanvas) return;
+    if (!heroCanvas || !heroStage) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const rect = heroCanvas.getBoundingClientRect();
+    const rect = heroStage.getBoundingClientRect();
     heroCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
     heroCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
     const ctx = heroCanvas.getContext("2d");
     if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const w = rect.width;
-    const h = rect.height;
-    // The hero is a square clock viewport at every breakpoint.
-    // Match the Android CsatClockStage radius constraint instead of using
-    // the old mobile-screen branch, which pushed the dial below center and
-    // capped it at only 128 CSS pixels on desktop.
-    heroGeometry = {
-      cx: w * 0.5,
-      cy: h * 0.435,
-      r: Math.min(w * 0.38, h * 0.27, 220)
-    };
+    const w = rect.width, h = rect.height;
+    heroGeometry = { cx: w * 0.5, cy: h * 0.435, r: Math.min(w * 0.38, h * 0.27, 330) };
   }
 
   function updateHeroHud() {
@@ -381,42 +391,33 @@
   }
 
   function pointerToAngle(clientX, clientY) {
-    const rect = heroCanvas.getBoundingClientRect();
-    const x = clientX - rect.left - heroGeometry.cx;
-    const y = clientY - rect.top - heroGeometry.cy;
-    return Math.atan2(y, x);
+    const rect = heroStage.getBoundingClientRect();
+    return Math.atan2(clientY - rect.top - heroGeometry.cy, clientX - rect.left - heroGeometry.cx);
   }
 
-  if (heroCanvas) {
-    heroCanvas.addEventListener("pointerdown", (e) => {
-      const rect = heroCanvas.getBoundingClientRect();
+  if (heroStage) {
+    heroStage.addEventListener("pointerdown", (e) => {
+      const rect = heroStage.getBoundingClientRect();
       const dx = e.clientX - rect.left - heroGeometry.cx;
       const dy = e.clientY - rect.top - heroGeometry.cy;
       if (Math.hypot(dx, dy) <= heroGeometry.r * 1.2) {
         isHeroDragging = true;
         lastDragAngle = pointerToAngle(e.clientX, e.clientY);
-        heroCanvas.setPointerCapture(e.pointerId);
       }
     });
-
-    heroCanvas.addEventListener("pointermove", (e) => {
-      if (!isHeroDragging) return;
+    heroStage.addEventListener("pointermove", (e) => {
+      if (!isHeroDragging || heroClothLift?.drag?.g) return;
       const nextAngle = pointerToAngle(e.clientX, e.clientY);
       let delta = nextAngle - lastDragAngle;
       if (delta > Math.PI) delta -= Math.PI * 2;
       if (delta < -Math.PI) delta += Math.PI * 2;
       lastDragAngle = nextAngle;
-      // Map full rotation to 1 hour (3600 sec) for intuitive scrubbing
       heroClockSec = ((heroClockSec + (delta / (Math.PI * 2)) * 3600) % 86400 + 86400) % 86400;
       updateHeroHud();
     });
-
-    const endDrag = () => {
-      isHeroDragging = false;
-      lastDragAngle = null;
-    };
-    heroCanvas.addEventListener("pointerup", endDrag);
-    heroCanvas.addEventListener("pointercancel", endDrag);
+    const endDrag = () => { isHeroDragging = false; lastDragAngle = null; };
+    heroStage.addEventListener("pointerup", endDrag);
+    heroStage.addEventListener("pointercancel", endDrag);
   }
 
   // ------------------------------------------------------------------------
@@ -796,7 +797,7 @@
       const rect = heroCanvas.getBoundingClientRect();
       if (ctx && rect.width > 0) {
         ctx.clearRect(0, 0, rect.width, rect.height);
-        drawClothLiftClock(ctx, heroGeometry.cx, heroGeometry.cy, heroGeometry.r, heroClockSec, activeThemeKey, 1.0, true);
+        drawClothLiftClock(ctx, heroGeometry.cx, heroGeometry.cy, heroGeometry.r, heroClockSec, activeThemeKey, 0.0, true);
       }
     }
 
@@ -815,9 +816,9 @@
 
   // Initialize
   window.addEventListener("resize", resizeHeroCanvas);
-  if (heroCanvas && "ResizeObserver" in window) {
+  if (heroStage && "ResizeObserver" in window) {
     const heroStageObserver = new ResizeObserver(resizeHeroCanvas);
-    heroStageObserver.observe(heroCanvas.parentElement);
+    heroStageObserver.observe(heroStage);
   }
   resizeHeroCanvas();
   buildExamHallGrid();
