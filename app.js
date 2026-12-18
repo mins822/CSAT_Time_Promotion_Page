@@ -351,6 +351,9 @@
   const heroStage = document.querySelector(".hero__stage");
   const heroClothCanvas = document.getElementById("heroClothCanvas");
   const heroClockTitle = document.getElementById("heroClockTitle");
+  const heroClockTitleTrack = document.getElementById("heroClockTitleTrack");
+  const heroClockTitleMain = document.getElementById("heroClockTitleMain");
+  const heroClockTitleSuffix = document.getElementById("heroClockTitleSuffix");
   const heroClockTicks = document.getElementById("heroClockTicks");
   const heroClockHands = document.getElementById("heroClockHands");
   const heroClockFace = document.getElementById("heroClockFace");
@@ -363,6 +366,7 @@
     en: ["Korean", "Mathematics", "English", "Korean History", "Inquiry (1st)", "Inquiry (2nd)", "2nd Foreign Lang."]
   };
   let heroSubjectIndex = 0;
+  let heroSubjectTitleAnimation = null;
   let heroSubjectRotationStarted = false;
   let heroSubjectRotationTimer = null;
   const heroStartPerf = performance.now();
@@ -452,20 +456,83 @@
       const sec = ((heroClockSec % 60) + 60) % 60;
       heroSecondHand.setAttribute("transform", "rotate(" + (sec * 6).toFixed(3) + ")");
     }
-    updateHeroSubjectTitle();
+  }
+
+  function getHeroSubjectTitleParts(index = heroSubjectIndex) {
+    const isKorean = currentLang !== "en";
+    if (isKorean && index >= 0 && index < 4) {
+      const fullTitle = HERO_SUBJECT_LABELS.ko[index] || HERO_SUBJECT_LABELS.ko[0];
+      return {
+        main: fullTitle.replace(/ 영역$/, ""),
+        suffix: " 영역",
+        fixedAreaSuffix: true
+      };
+    }
+    const labels = currentLang === "en" ? HERO_SUBJECT_LABELS.en : HERO_SUBJECT_LABELS.ko;
+    return {
+      main: labels[index] || labels[0],
+      suffix: "",
+      fixedAreaSuffix: false
+    };
+  }
+
+  function setHeroSubjectTitleParts(parts) {
+    if (!heroClockTitleTrack || !heroClockTitleMain || !heroClockTitleSuffix) return;
+    heroClockTitleMain.textContent = parts.main;
+    heroClockTitleSuffix.textContent = parts.suffix;
+    heroClockTitleTrack.classList.toggle("is-area-title", parts.fixedAreaSuffix);
   }
 
   function updateHeroSubjectTitle(animate = false) {
-    if (!heroClockTitle) return;
-    const labels = currentLang === "en" ? HERO_SUBJECT_LABELS.en : HERO_SUBJECT_LABELS.ko;
-    heroClockTitle.textContent = labels[heroSubjectIndex] || labels[0];
-    if (animate && typeof heroClockTitle.animate === "function") {
-      heroClockTitle.animate(
-        [{ opacity: 0 }, { opacity: 1 }],
-        { duration: 300, easing: "ease-in-out" }
-      );
+    if (!heroClockTitle || !heroClockTitleTrack || !heroClockTitleMain || !heroClockTitleSuffix) return;
+    const nextParts = getHeroSubjectTitleParts();
+
+    if (!animate || prefersReducedMotion || typeof Element.prototype.animate !== "function") {
+      if (heroSubjectTitleAnimation) {
+        heroSubjectTitleAnimation.cancel();
+        heroSubjectTitleAnimation = null;
+      }
+      setHeroSubjectTitleParts(nextParts);
+      return;
     }
+
+    const currentHasFixedSuffix = heroClockTitleSuffix.textContent === " 영역";
+    const animateMainOnly = currentLang !== "en" && currentHasFixedSuffix && nextParts.fixedAreaSuffix;
+    const target = animateMainOnly ? heroClockTitleMain : heroClockTitleTrack;
+
+    if (heroSubjectTitleAnimation) {
+      heroSubjectTitleAnimation.cancel();
+      heroSubjectTitleAnimation = null;
+    }
+
+    const exitAnimation = target.animate(
+      [
+        { transform: "translateY(0%)", opacity: 1 },
+        { transform: "translateY(-115%)", opacity: 0 }
+      ],
+      { duration: 260, easing: "cubic-bezier(.55,0,1,.45)" }
+    );
+    heroSubjectTitleAnimation = exitAnimation;
+
+    exitAnimation.onfinish = () => {
+      if (heroSubjectTitleAnimation !== exitAnimation) return;
+      setHeroSubjectTitleParts(nextParts);
+
+      const enterAnimation = target.animate(
+        [
+          { transform: "translateY(115%)", opacity: 0 },
+          { transform: "translateY(0%)", opacity: 1 }
+        ],
+        { duration: 340, easing: "cubic-bezier(0, .55, .45, 1)" }
+      );
+      heroSubjectTitleAnimation = enterAnimation;
+      enterAnimation.onfinish = () => {
+        if (heroSubjectTitleAnimation === enterAnimation) heroSubjectTitleAnimation = null;
+      };
+    };
   }
+
+  setHeroSubjectTitleParts(getHeroSubjectTitleParts());
 
   function startHeroSubjectRotation() {
     if (heroSubjectRotationStarted || !heroClockTitle) return;
@@ -951,6 +1018,7 @@
     buildDexCards();
     buildBellPills();
     syncLanguagePicker(currentLang);
+    updateHeroSubjectTitle(false);
     updateHeroClock();
     updateLabReadout();
     updateSeatReadout();
