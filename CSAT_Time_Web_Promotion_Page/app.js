@@ -364,6 +364,7 @@
   const PREP_DURATION_SEC = 5 * 60;
   const heroStartPerf = performance.now();
   let heroElapsedSec = 0;
+  let heroClockOffsetSec = 0;
   let heroGeometry = { cx: 0, cy: 0, r: 160 };
   let heroClothLift = null;
 
@@ -501,6 +502,7 @@
       if (delta > Math.PI) delta -= Math.PI * 2;
       if (delta < -Math.PI) delta += Math.PI * 2;
       heroLastPointerAngle = next;
+      heroClockOffsetSec += delta / (Math.PI * 2) * 3600;
       heroClockSec = ((heroClockSec + delta / (Math.PI * 2) * 3600) % 86400 + 86400) % 86400;
       updateHeroClock();
     });
@@ -546,9 +548,12 @@
       li.classList.add("is-active");
       activeCueCode = li.getAttribute("data-code") || "005";
       const t = li.getAttribute("data-time");
-      if (t) heroClockSec = parseTimeToSec(t);
+      if (t) {
+        heroClockSec = parseTimeToSec(t);
+        heroClockOffsetSec = heroClockSec - ((START_CLOCK_SEC + heroElapsedSec) % 86400);
+        updateHeroClock();
+      }
       updateLabReadout();
-      updateHeroHud();
       playBellChime();
     });
   });
@@ -621,7 +626,8 @@
         document.querySelectorAll(".dex-card.is-playing").forEach((c) => c.classList.remove("is-playing"));
         btn.classList.add("is-playing");
         heroClockSec = parseTimeToSec(bell.time);
-        updateHeroHud();
+        heroClockOffsetSec = heroClockSec - ((START_CLOCK_SEC + heroElapsedSec) % 86400);
+        updateHeroClock();
         playBellChime();
       });
 
@@ -849,7 +855,7 @@
 
     buildDexCards();
     buildBellPills();
-    updateHeroHud();
+    updateHeroClock();
     updateLabReadout();
     updateSeatReadout();
   }
@@ -872,7 +878,7 @@
 
     if (!isHeroDragging) {
       heroElapsedSec += dt;
-      heroClockSec = (START_CLOCK_SEC + heroElapsedSec) % 86400;
+      heroClockSec = (START_CLOCK_SEC + heroElapsedSec + heroClockOffsetSec) % 86400;
     }
     updateHeroClock();
     updateHeroStartAnimation(nowMs);
