@@ -544,17 +544,27 @@
       if (animateMainOnly && Number.isFinite(suffixStartX)) {
         const nextSuffixX = heroClockTitleSuffix.getBoundingClientRect().left;
         const horizontalDelta = suffixStartX - nextSuffixX;
+
         if (Math.abs(horizontalDelta) > 0.5) {
+          const isMovingRight = horizontalDelta < 0;
+          const overshoot = isMovingRight ? 2.5 : -2.5;
           const suffixShiftAnimation = heroClockTitleSuffix.animate(
             [
-              { transform: `translateX(${horizontalDelta.toFixed(2)}px)` },
-              { transform: "translateX(0px)" }
+              { transform: `translate3d(${horizontalDelta.toFixed(2)}px, 0, 0)`, offset: 0 },
+              { transform: `translate3d(${overshoot}px, 0, 0)`, offset: 0.86 },
+              { transform: "translate3d(0, 0, 0)", offset: 1 }
             ],
-            { duration: 480, easing: "cubic-bezier(.22,1,.36,1)" }
+            {
+              duration: 760,
+              easing: "cubic-bezier(.2,.78,.2,1)",
+              fill: "both",
+              composite: "replace"
+            }
           );
           heroSubjectSuffixAnimation = suffixShiftAnimation;
           suffixShiftAnimation.onfinish = () => {
             if (heroSubjectSuffixAnimation === suffixShiftAnimation) {
+              suffixShiftAnimation.cancel();
               heroSubjectSuffixAnimation = null;
             }
           };
