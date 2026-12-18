@@ -43,7 +43,7 @@ section[id]{scroll-margin-top:90px}
 }
 .nav--scrolled{background:rgba(236,235,233,.97);border-color:var(--line);box-shadow:0 6px 24px rgba(55,62,79,.045)}
 .nav__brand,.nav__badge{opacity:1;pointer-events:auto;transform:none}
-.nav__brand{display:inline-flex;align-items:center;font-size:17px;font-weight:750;letter-spacing:-.045em;gap:11px;white-space:nowrap}
+.nav__brand{display:inline-flex;align-items:center;font-family:"Noto Serif KR","Noto Serif",serif;font-size:17px;font-weight:850;letter-spacing:-.055em;gap:11px;white-space:nowrap}
 .nav__icon{width:36px;height:36px;border-radius:12px;box-shadow:none;flex:0 0 auto}
 .nav__right{display:flex;align-items:center;gap:12px;flex:0 0 auto}
 .nav__badge{
@@ -67,10 +67,14 @@ main#top{padding:0}
   pointer-events:none;background:var(--paper)
 }
 .hero__copy{position:relative;z-index:2;max-width:620px;grid-column:1;grid-row:1}
+.hero__copy>*{opacity:0;transform:translateY(14px);transition:opacity .62s cubic-bezier(.22,1,.36,1),transform .62s cubic-bezier(.22,1,.36,1)}
+.hero.is-copy-revealed .hero__copy>.wordmark{opacity:1;transform:translateY(0);transition-delay:0s}
+.hero.is-copy-revealed .hero__copy>.hero__sub{opacity:1;transform:translateY(0);transition-delay:.22s}
+.hero.is-copy-revealed .hero__copy>.stores{opacity:1;transform:translateY(0);transition-delay:.44s}
 .wordmark{
-  margin:0 0 22px;color:var(--ink);font-family:"Noto Sans KR",var(--system);
+  margin:0 0 22px;color:var(--ink);font-family:"Noto Serif KR","Noto Serif",serif;
   font-size:clamp(58px,7.4vw,108px);line-height:1.08;font-weight:900;
-  letter-spacing:-.085em;text-shadow:none
+  letter-spacing:-.065em;text-shadow:none
 }
 .hero__sub{
   max-width:560px;margin:0 0 34px;color:var(--ink-soft);
@@ -89,7 +93,7 @@ main#top{padding:0}
   position:absolute;z-index:2;left:50%;margin:0;width:100%;text-align:center;
   transform:translate(-50%,-50%);color:#1d1d1f;
   font-family:"Noto Serif KR","Noto Serif",serif;font-size:clamp(26px,3vw,58px);
-  font-optical-sizing:auto;font-weight:300;letter-spacing:-.025em;
+  font-optical-sizing:auto;font-weight:750;letter-spacing:-.035em;
   white-space:nowrap;opacity:0;pointer-events:none
 }
 .hero__clock-face{
@@ -98,61 +102,6 @@ main#top{padding:0}
 }
 #heroClockTicks,#heroClockHands{will-change:opacity}
 #heroClockHands{pointer-events:none}
-#heroClockLab{
-  position:absolute;z-index:2;display:grid;
-  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
-  align-items:center;column-gap:clamp(10px,2.8vw,24px);
-  color:#1d1d1f;font-size:16px;font-weight:500;font-style:normal;
-  letter-spacing:0;line-height:1.2;
-  font-family:"Outfit","Pretendard Variable","Pretendard",-apple-system,BlinkMacSystemFont,sans-serif;
-  transition:opacity .4s cubic-bezier(.22,1,.36,1),color .35s ease
-}
-.hero__lab-start,.hero__lab-end{
-  display:flex;flex-direction:column;gap:3px;white-space:nowrap
-}
-.hero__lab-start{opacity:1;justify-self:start;align-items:flex-start;text-align:left}
-.hero__lab-end{opacity:.48;justify-self:end;align-items:flex-end;text-align:right}
-.hero__clock-lab .lab-kicker{
-  font-family:"Montserrat","Pretendard Variable","Pretendard",sans-serif;
-  font-size:clamp(10px,.64em,12px);font-weight:600;letter-spacing:.16em;
-  line-height:1.12;text-transform:uppercase;opacity:.56
-}
-.hero__clock-lab .lab-time{
-  display:inline-flex;align-items:baseline;gap:3px;
-  font-family:"Outfit","Pretendard Variable","Pretendard",sans-serif;
-  font-size:1.14em;font-weight:500;font-variant-numeric:tabular-nums;
-  letter-spacing:-.015em;line-height:1.12
-}
-.hero__clock-lab .lab-meridiem{
-  font-family:"Montserrat","Pretendard Variable","Pretendard",sans-serif;
-  font-size:.64em;font-weight:600;letter-spacing:.08em;opacity:.58
-}
-.hero__lab-center{
-  position:relative;min-width:0;padding:2px clamp(14px,3.2vw,28px);
-  text-align:center;display:flex;flex-direction:column;align-items:center;
-  justify-content:center;gap:5px;
-  font-family:"Pretendard Variable","Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif
-}
-.hero__lab-center::before,.hero__lab-center::after{
-  content:"";position:absolute;top:50%;transform:translateY(-50%);
-  width:1px;height:26px;background:linear-gradient(180deg,transparent 0%,currentColor 50%,transparent 100%);
-  opacity:.09;pointer-events:none
-}
-.hero__lab-center::before{left:0}.hero__lab-center::after{right:0}
-#heroRemainDigits{
-  font-family:"Outfit","Pretendard Variable","Pretendard",-apple-system,BlinkMacSystemFont,sans-serif;
-  font-weight:500;font-size:32px;font-variant-numeric:tabular-nums;
-  letter-spacing:.01em;color:#1d1d1f;line-height:1;white-space:nowrap
-}
-#heroStageBadge{
-  display:flex;flex-direction:column;align-items:center;gap:2px;
-  font-family:"Pretendard Variable","Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
-  font-weight:500;font-size:clamp(11px,.74em,12.5px);
-  letter-spacing:-.015em;line-height:1.32;color:#1d1d1f;
-  word-break:keep-all;text-align:center
-}
-#heroStageBadge .stage-primary{opacity:.76}
-.hero__clock-lab #heroStageBadge .stage-next{font-size:.88em;font-weight:500;opacity:.46}
 .stores{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .badge{
   position:relative;display:inline-flex;align-items:center;gap:12px;min-height:58px;
@@ -284,7 +233,7 @@ main#top{padding:0}
   background:var(--ink);color:var(--paper);padding-top:100px;padding-bottom:100px
 }
 .download__icon{width:100px;height:100px;border-radius:26px;box-shadow:0 14px 38px rgba(0,0,0,.18);margin-bottom:24px}
-.download__title{margin:0 0 10px;color:var(--paper);font-size:clamp(34px,5vw,56px);font-weight:800;letter-spacing:-.07em}
+.download__title{margin:0 0 10px;color:var(--paper);font-family:"Noto Serif KR","Noto Serif",serif;font-size:clamp(34px,5vw,56px);font-weight:850;letter-spacing:-.055em}
 .download__ver{margin:0 0 28px;color:rgba(243,243,235,.62);font-size:13px}
 .download .badge--play{background:var(--gold);border-color:var(--gold);color:var(--ink);box-shadow:none}
 .download .badge--soon{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:var(--paper)}
@@ -323,11 +272,6 @@ main#top{padding:0}
   .hero__copy{grid-column:1;grid-row:2;width:100%;max-width:none;z-index:3}
   .wordmark{font-size:clamp(42px,11vw,64px);margin-bottom:8px}
   .hero__sub{font-size:14px;line-height:1.55;margin-bottom:14px}
-  #heroClockLab{column-gap:6px}
-  .hero__lab-center{padding:0 6px;gap:3px}
-  .hero__lab-center::before,.hero__lab-center::after{opacity:0}
-  #heroRemainDigits{font-size:clamp(20px,5.2vw,28px)}
-  #heroStageBadge{font-size:10px}
   .hero__clock-title{font-size:clamp(22px,6vw,34px)}
   .stores{gap:9px}.badge{min-height:54px;padding:9px 13px;border-radius:14px}.badge__text strong{font-size:14px}
   .stores{gap:9px}.badge{min-height:54px;padding:9px 13px;border-radius:14px}.badge__text strong{font-size:14px}
@@ -369,6 +313,7 @@ main#top{padding:0}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+  .hero__copy>*{opacity:1!important;transform:none!important;transition:none!important}
 }
 
 
