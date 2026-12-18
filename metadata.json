@@ -1,0 +1,6 @@
+{
+  "name": "수능타임 (CSAT Time) 홍보 웹사이트",
+  "description": "실제 시험장 타종과 호흡, 아날로그 시계, 28인 시험장 시뮬레이션을 제공하는 수능 타이머 안드로이드 앱 홍보 페이지",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

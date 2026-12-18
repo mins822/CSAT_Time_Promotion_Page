@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>수능타임 (CSAT Time) — 실제 시험장 타종과 학습 관리</title>
+  <meta name="description" content="1교시 국어부터 5교시 제2외국어까지 37개 공식 수능 타종, ClothLift 아날로그 시계, 28인 시험장 백색소음 시뮬레이션, Android Live Update, 과목·진도·D-Day 관리를 하나로." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="수능타임 (CSAT Time)" />
+  <meta property="og:description" content="실제 시험장 타종과 호흡을 그대로 옮겨 놓은 안드로이드 수능 타이머 & 학습 관리 앱." />
+  <meta property="og:image" content="./assets/icon.svg" />
+  <meta name="theme-color" content="#f5aa55" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;600&family=Outfit:wght@400;600;700&display=swap" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- Fixed Navigation (transparent on hero, scrapbook paper bar on scroll) -->
+  <header class="nav" id="mainNav">
+    <a class="nav__brand" href="#top" aria-label="수능타임 맨 위로">
+      <img class="nav__icon" src="./assets/icon.svg" alt="" width="34" height="34" />
+      <span class="nav__name" data-i18n="brand">수능타임</span>
+    </a>
+    <div class="nav__right">
+      <a class="nav__badge" href="https://play.google.com/store/apps/details?id=com.mins822.csattime" target="_blank" rel="noopener noreferrer" aria-label="Google Play에서 수능타임 다운로드">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path fill="currentColor" d="M3.61 1.814L13.793 12 3.61 22.186a1.75 1.75 0 0 1-.61-1.34V3.154c0-.517.224-.995.61-1.34zM14.854 13.06l2.927 2.927-11.09 6.394 8.163-9.32zm3.927-2.266l2.31 1.333c.882.509.882 1.785 0 2.294l-2.31 1.333-3.255-3.255 3.255-1.705zM6.69 1.62l11.09 6.393-2.926 2.927L6.69 1.62z"/>
+        </svg>
+        <span data-i18n="nav_get">Google Play</span>
+      </a>
+      <label class="lang" aria-label="언어 선택">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <ellipse cx="12" cy="12" rx="4" ry="9"/>
+          <line x1="3" y1="12" x2="21" y2="12"/>
+        </svg>
+        <select id="langSelect" aria-label="Language">
+          <option value="ko">한국어</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- 1. Hero Section -->
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="clouds" aria-hidden="true">
+        <svg class="cloud cloud--1" viewBox="0 0 180 60" width="180" height="60">
+          <path fill="#ffd98f" d="M24 44h132v-8h-16v-8h-16v-8H96v-8H68v8H48v8H32v8H24z"/>
+        </svg>
+        <svg class="cloud cloud--2" viewBox="0 0 140 48" width="140" height="48">
+          <path fill="#ffd98f" d="M16 36h108v-6H112v-6H96v-6H64v-6H44v6H28v6H16z"/>
+        </svg>
+        <svg class="cloud cloud--3" viewBox="0 0 156 52" width="156" height="52">
+          <path fill="#ffd98f" d="M20 40h116v-7H124v-7H104v-7H72v7H48v7H28v7H20z"/>
+        </svg>
+      </div>
+
+      <!-- Full-bleed interactive ClothLift Clock Stage Canvas -->
+      <div class="hero__stage">
+        <canvas id="heroClockCanvas" aria-label="수능타임 ClothLift 아날로그 시계 미리보기"></canvas>
+        <div class="hero__clock-hud" aria-live="polite">
+          <span class="hero__clock-period" id="heroClockPeriod">1교시 · 국어 영역</span>
+          <span class="hero__clock-time" id="heroClockTime">08:40:00</span>
+          <span class="hero__clock-hint" data-i18n="hero_clock_hint">바늘을 드래그해 시간 이동</span>
+        </div>
+      </div>
+
+      <div class="hero__copy">
+        <h1 class="wordmark" id="heroTitle" data-i18n="hero_title">수능타임</h1>
+        <p class="hero__sub" data-i18n-html="hero_sub">
+          1교시 국어부터 5교시 제2외국어까지.<br />
+          <u>실제 시험장</u>의 타종과 호흡을 그대로 담았어요.
+        </p>
+
+        <div class="stores">
+          <a class="badge badge--large badge--play" href="https://play.google.com/store/apps/details?id=com.mins822.csattime" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true">
+              <path fill="#34A853" d="M3.61 1.814L13.793 12 3.61 22.186a1.75 1.75 0 0 1-.61-1.34V3.154c0-.517.224-.995.61-1.34z"/>
+              <path fill="#4285F4" d="M13.793 12L3.61 1.814c.23-.21.522-.348.842-.384L14.854 7.43 13.793 12z"/>
+              <path fill="#FBBC04" d="M14.854 16.57L13.793 12l1.06-4.57 6.238 3.602c.882.509.882 1.785 0 2.294l-6.237 3.244z"/>
+              <path fill="#EA4335" d="M14.854 16.57L4.452 22.57a1.72 1.72 0 0 1-.842-.384L13.793 12l1.061 4.57z"/>
+            </svg>
+            <span class="badge__text">
+              <small>GET IT ON</small>
+              <strong>Google Play</strong>
+            </span>
+          </a>
+
+          <div class="badge badge--large badge--soon" aria-disabled="true">
+            <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true">
+              <path fill="currentColor" d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.33c.68-.83 1.14-1.98 1.01-3.13-.98.04-2.17.65-2.87 1.48-.62.72-1.17 1.89-1.02 3.01 1.09.09 2.21-.53 2.88-1.36z"/>
+            </svg>
+            <span class="badge__text">
+              <small>Download on the</small>
+              <strong>App Store</strong>
+            </span>
+            <span class="badge__sticker" data-i18n="coming_soon">준비 중</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. How It Works / Sequence Section -->
+    <section class="scan" id="how" aria-labelledby="howTitle">
+      <h2 class="title" id="howTitle" data-i18n="how_title">쓰는 법</h2>
+
+      <div class="scan__stage">
+        <div class="snap snap--tilt-left scan__photo">
+          <span class="tape" aria-hidden="true"></span>
+          <div class="cue-sheet" aria-label="수능 교시별 타종 시간표 샘플">
+            <div class="cue-sheet__beam" aria-hidden="true"></div>
+            <div class="cue-sheet__head">
+              <span>CSAT TIMETABLE</span>
+              <span>37 BELLS</span>
+            </div>
+            <ul class="cue-sheet__list" id="cueSheetList">
+              <li class="is-active" data-time="08:05" data-code="001"><span>08:05</span><strong>1교시 입실준비</strong></li>
+              <li data-time="08:40" data-code="005"><span>08:40</span><strong>1교시 국어 본령</strong></li>
+              <li data-time="10:30" data-code="011"><span>10:30</span><strong>2교시 수학 본령</strong></li>
+              <li data-time="13:10" data-code="ENG"><span>13:10</span><strong>3교시 영어 듣기</strong></li>
+              <li data-time="14:50" data-code="022"><span>14:50</span><strong>4교시 한국사 본령</strong></li>
+              <li data-time="15:35" data-code="026"><span>15:35</span><strong>4교시 탐구 첫째본령</strong></li>
+              <li data-time="17:45" data-code="037"><span>17:45</span><strong>5교시 시험장종료</strong></li>
+            <div class="cue-sheet__list-end"></div>
+          </div>
+          <div class="snap__meta">
+            <span class="snap__no">08:05 — 17:45</span>
+            <span class="snap__tag" data-i18n="cue_card_tag">공식 시간표</span>
+          </div>
+        </div>
+
+        <div class="scan__stand">
+          <canvas id="liftDemoCanvas" width="440" height="360" aria-label="ClothLift 천 들림 애니메이션 시연"></canvas>
+          <div class="scan__controls">
+            <div class="scan__phase-pills" role="group" aria-label="타종 단계 전환">
+              <button type="button" class="phase-btn is-active" data-phase="RISE" data-i18n="phase_rise">예비 · 들림</button>
+              <button type="button" class="phase-btn" data-phase="HOLD" data-i18n="phase_hold">본령 · 유지</button>
+              <button type="button" class="phase-btn" data-phase="DROP" data-i18n="phase_drop">종료 · 하강</button>
+            </div>
+            <button type="button" class="bell-preview-btn" id="heroBellBtn">
+              <span class="bell-preview-btn__dot" aria-hidden="true"></span>
+              <span data-i18n="preview_bell_btn">타종 미리듣기</span>
+            </button>
+          </div>
+          <div class="scan__lab" aria-live="polite">
+            <div><small>START</small><strong id="labStart">08:40</strong></div>
+            <div><small id="labStageLabel">1교시 국어</small><strong id="labRemain">80:00</strong></div>
+            <div><small>END</small><strong id="labEnd">10:00</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <ol class="steps">
+        <li>
+          <span class="steps__n">1</span>
+          <div>
+            <h3 data-i18n="step1_title">고르기</h3>
+            <p data-i18n="step1_desc">1교시 국어부터 5교시 제2외국어까지. 37개 공식 타종 중 필요한 구간과 간격만 골라 담아요.</p>
+          </div>
+        </li>
+        <li>
+          <span class="steps__n">2</span>
+          <div>
+            <h3 data-i18n="step2_title">켜두기</h3>
+            <p data-i18n="step2_desc">시계 바늘을 손으로 돌려 시작 시각을 맞추고, 시험장 백색소음과 함께 실전처럼 몰입해요.</p>
+          </div>
+        </li>
+        <li>
+          <span class="steps__n">3</span>
+          <div>
+            <h3 data-i18n="step3_title">쌓아가기</h3>
+            <p data-i18n="step3_desc">과목·단원 진도와 모의고사 일정 D-Day, Android Live Update까지 한 번에 이어져요.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- 3. Bell Catalog / Dex Section -->
+    <section class="dex" id="catalog" aria-labelledby="dexTitle">
+      <h2 class="title" id="dexTitle" data-i18n="dex_title">도감</h2>
+
+      <div class="dex__cards" id="dexCardsGrid">
+        <!-- Populated by app.js with 11 interactive ClothLift dial Polaroids + 1 empty custom card -->
+      </div>
+
+      <h3 class="dex__count" id="dexCountTitle" data-i18n="dex_count">공식 타종 37종 · 전체 구성</h3>
+
+      <div class="types-wrap">
+        <div class="types" id="bellPillsCloud" aria-label="37개 공식 수능 타종 및 핵심 기능 목록">
+          <!-- Populated by app.js -->
+        </div>
+        <button type="button" class="types__toggle" id="togglePillsBtn" aria-expanded="false" data-i18n="pills_expand">
+          37개 전체 목록 펼치기
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. Dark Showcase Section: Exam Hall + Themes & Features -->
+    <section class="room" id="exam-hall" aria-labelledby="roomTitle">
+      <h2 class="title" id="roomTitle" data-i18n="room_title">시험장</h2>
+
+      <!-- Main Wide Polaroid: Interactive 28-Seat Stochastic Exam Hall Simulation -->
+      <div class="snap snap--wide snap--tilt-slight room__polaroid">
+        <span class="tape" aria-hidden="true"></span>
+        <div class="exam-hall-sim">
+          <div class="exam-hall-sim__top">
+            <div class="exam-hall-sim__subjects" role="group" aria-label="모의 시험 영역 선택">
+              <button type="button" class="sim-pill is-active" data-subj="kor" data-i18n="sim_kor">국어 80분</button>
+              <button type="button" class="sim-pill" data-subj="math" data-i18n="sim_math">수학 100분</button>
+              <button type="button" class="sim-pill" data-subj="eng" data-i18n="sim_eng">영어 70분</button>
+              <button type="button" class="sim-pill" data-subj="his" data-i18n="sim_his">한국사 30분</button>
+            </div>
+            <div class="exam-hall-sim__actions">
+              <span class="sim-seat-readout" id="simSeatReadout">내 자리 2-4 · 28명</span>
+              <button type="button" class="sim-toggle-btn" id="simToggleBtn" data-i18n="sim_pause">일시정지</button>
+            </div>
+          </div>
+
+          <div class="exam-hall-board" aria-hidden="true" data-i18n="sim_chalkboard">칠판 · 정숙 유지 · 감독관석</div>
+
+          <div class="exam-hall-grid" id="examHallGrid" role="grid" aria-label="28인 시험장 좌석 시뮬레이터 (4열 7행)">
+            <!-- 28 interactive desks populated by app.js -->
+          </div>
+
+          <div class="exam-hall-sim__footer" aria-live="polite">
+            <div class="sim-legend">
+              <span><i class="dot dot--me"></i><span data-i18n="legend_me">내 자리</span></span>
+              <span><i class="dot dot--turn"></i><span data-i18n="legend_turn">시험지 넘김</span></span>
+              <span><i class="dot dot--write"></i><span data-i18n="legend_write">연필 필기 · 마킹</span></span>
+            </div>
+            <span class="sim-event-feed" id="simEventFeed">로그정규 풀이 분포 기반 28석 동시 시뮬레이션 작동 중</span>
+          </div>
+        </div>
+        <div class="snap__meta snap__meta--wide">
+          <span class="snap__no">EXAM HALL ENGINE · 4×7 SEATS</span>
+          <span class="snap__tag" data-i18n="sim_caption">자리를 눌러 내 좌석을 바꿔 보세요</span>
+        </div>
+      </div>
+
+      <!-- Themes & Engine Subsection (.decor) -->
+      <h2 class="title room__sub-title" data-i18n="decor_title">테마 · 엔진</h2>
+
+      <div class="decor">
+        <div class="snap snap--tilt-left decor__editor">
+          <span class="tape" aria-hidden="true"></span>
+          <div class="overlay-mockup">
+            <div class="overlay-mockup__badge" data-i18n="overlay_badge">빠른 화면 설정</div>
+            <div class="overlay-mockup__row">
+              <span data-i18n="overlay_theme">타종 테마</span>
+              <div class="overlay-mockup__chips">
+                <span class="is-on" data-i18n="chip_auto">자동</span>
+                <span data-i18n="theme_light">라이트</span>
+                <span data-i18n="theme_dark">다크</span>
+                <span data-i18n="theme_sepia">세피아</span>
+              </div>
+            </div>
+            <div class="overlay-mockup__switch">
+              <span data-i18n="overlay_screen_on">화면 켜짐 유지</span>
+              <i class="sw is-on"></i>
+            </div>
+            <div class="overlay-mockup__switch">
+              <span data-i18n="overlay_blur">ClothLift 블러</span>
+              <i class="sw is-on"></i>
+            </div>
+            <div class="overlay-mockup__switch">
+              <span data-i18n="overlay_live">Live Update 알림</span>
+              <i class="sw is-on"></i>
+            </div>
+            <div class="overlay-mockup__footer">
+              <span data-i18n="overlay_reserve">예약 · 시간표 · 구성</span>
+            </div>
+          </div>
+          <div class="snap__meta">
+            <span class="snap__no">QUICK OVERLAY</span>
+            <span class="snap__tag" data-i18n="overlay_tag">화면 전용</span>
+          </div>
+        </div>
+
+        <div class="decor__presets" id="themePresetsGrid">
+          <button type="button" class="snap decor__preset is-selected" data-theme-preset="light">
+            <span class="tape" aria-hidden="true"></span>
+            <div class="preset-swatch preset-swatch--light">
+              <span class="swatch-dial"><i class="swatch-hand"></i></span>
+            </div>
+            <span class="preset-name" data-i18n="theme_light">라이트</span>
+          </button>
+
+          <button type="button" class="snap decor__preset" data-theme-preset="dark">
+            <span class="tape" aria-hidden="true"></span>
+            <div class="preset-swatch preset-swatch--dark">
+              <span class="swatch-dial"><i class="swatch-hand"></i></span>
+            </div>
+            <span class="preset-name" data-i18n="theme_dark">다크</span>
+          </button>
+
+          <button type="button" class="snap decor__preset" data-theme-preset="sepia">
+            <span class="tape" aria-hidden="true"></span>
+            <div class="preset-swatch preset-swatch--sepia">
+              <span class="swatch-dial"><i class="swatch-hand"></i></span>
+            </div>
+            <span class="preset-name" data-i18n="theme_sepia">세피아</span>
+          </button>
+
+          <button type="button" class="snap decor__preset" data-theme-preset="lavender">
+            <span class="tape" aria-hidden="true"></span>
+            <div class="preset-swatch preset-swatch--lavender">
+              <span class="ambient-orb"></span>
+            </div>
+            <span class="preset-name" data-i18n="theme_lavender">라벤더 &amp; 하늘</span>
+          </button>
+
+          <button type="button" class="snap decor__preset" data-theme-preset="mint">
+            <span class="tape" aria-hidden="true"></span>
+            <div class="preset-swatch preset-swatch--mint">
+              <span class="ambient-orb"></span>
+            </div>
+            <span class="preset-name" data-i18n="theme_mint">민트 &amp; 에메랄드</span>
+          </button>
+
+          <button type="button" class="snap decor__preset" data-theme-preset="aurora">
+            <span class="tape" aria-hidden="true"></span>
+            <div class="preset-swatch preset-swatch--aurora">
+              <span class="ambient-orb"></span>
+            </div>
+            <span class="preset-name" data-i18n="theme_aurora">딥 오로라</span>
+          </button>
+        </div>
+      </div>
+
+      <ul class="decor__choices" aria-label="렌더링 및 커스터마이즈 사양">
+        <li data-i18n="spec_1">타종 테마 4가지</li>
+        <li data-i18n="spec_2">앰비언트 팔레트 6가지</li>
+        <li data-i18n="spec_3">Vulkan SPIR-V GPU 셰이더</li>
+        <li data-i18n="spec_4">ClothLift 물리 엔진</li>
+        <li data-i18n="spec_5">120fps 제로 컴포지션</li>
+        <li data-i18n="spec_6">Live Update 6종 세그먼트</li>
+        <li data-i18n="spec_7">오프라인 Room DB</li>
+      </ul>
+
+      <!-- 5 Staggered Feature Shots -->
+      <div class="shots">
+        <!-- Shot 1: Learning & Progress -->
+        <article class="shot">
+          <div class="snap snap--tilt-left shot__frame">
+            <span class="tape" aria-hidden="true"></span>
+            <div class="shot-ui shot-ui--progress">
+              <header class="shot-ui__bar">
+                <span data-i18n="shot1_title">학습 · 진도 관리</span>
+                <strong>78%</strong>
+              </header>
+              <div class="shot-progress-item">
+                <div><strong data-i18n="p_item1">국어 비문학 기출</strong><small data-i18n="p_item1_sub">강좌 · 18/22강</small></div>
+                <div class="pbar"><i style="width:82%"></i></div>
+              </div>
+              <div class="shot-progress-item">
+                <div><strong data-i18n="p_item2">미적분 N제 워크북</strong><small data-i18n="p_item2_sub">교재 · 142/200쪽</small></div>
+                <div class="pbar"><i style="width:71%"></i></div>
+              </div>
+              <div class="shot-progress-item">
+                <div><strong data-i18n="p_item3">2022 개정 교육과정 단원</strong><small data-i18n="p_item3_sub">복습 필요 2단원</small></div>
+                <div class="pbar"><i style="width:64%"></i></div>
+              </div>
+              <div class="shot-chips">
+                <span data-i18n="p_mode1">같이 보기</span><span data-i18n="p_mode2">상하 분리</span><span class="is-on" data-i18n="p_mode3">좌우 병렬</span>
+              </div>
+            </div>
+          </div>
+          <h3 data-i18n="shot1_title">학습 · 진도 관리</h3>
+          <p data-i18n="shot1_desc">강좌, 교재, 자율학습과 2015·2022 개정 교육과정 단원까지 한눈에 관리해요.</p>
+        </article>
+
+        <!-- Shot 2: Schedule & D-Day (staggered) -->
+        <article class="shot shot--stagger-1">
+          <div class="snap snap--tilt-right shot__frame">
+            <span class="tape" aria-hidden="true"></span>
+            <div class="shot-ui shot-ui--dday">
+              <div class="dday-card">
+                <small data-i18n="dday_exam">2027학년도 대학수학능력시험</small>
+                <strong>D-336</strong>
+              </div>
+              <ul class="sched-list">
+                <li><em data-i18n="sched_t1">모의고사</em><span data-i18n="sched_n1">9월 평가원 모의평가</span><b>D-262</b></li>
+                <li><em data-i18n="sched_t2">수업 · 학원</em><span data-i18n="sched_n2">주간 실전 모의고사반</span><b data-i18n="sched_d2">토 08:40</b></li>
+                <li><em data-i18n="sched_t3">개인 일정</em><span data-i18n="sched_n3">오답노트 주간 점검</span><b>21:00</b></li>
+              </ul>
+            </div>
+          </div>
+          <h3 data-i18n="shot2_title">일정 · D-Day</h3>
+          <p data-i18n="shot2_desc">수능, 모의고사, 학원 수업, 개인 일정과 사전 알림을 놓치지 않게 챙겨요.</p>
+        </article>
+
+        <!-- Shot 3: Android 16/17 Live Update & Samsung Now Bar -->
+        <article class="shot">
+          <div class="snap snap--tilt-left-2 shot__frame">
+            <span class="tape" aria-hidden="true"></span>
+            <div class="shot-ui shot-ui--live">
+              <div class="live-notif">
+                <div class="live-notif__head">
+                  <span data-i18n="live_head">수능타임 · 1교시 국어</span>
+                  <strong>34:12</strong>
+                </div>
+                <div class="live-segments" aria-label="국어 영역 18:32:27:3 비율 세그먼트 프로그레스 바">
+                  <span style="flex:18" class="is-done"></span>
+                  <span style="flex:32" class="is-active"></span>
+                  <span style="flex:27" class="is-rest-a"></span>
+                  <span style="flex:3" class="is-rest-b"></span>
+                </div>
+                <p class="live-notif__sub" data-i18n="live_sub">본령 → 종료 10분전 · 80분 4구간 비율</p>
+              </div>
+              <div class="nowbar-pill">
+                <i class="nowbar-dot"></i>
+                <span>Samsung Now Bar · Ongoing</span>
+              </div>
+            </div>
+          </div>
+          <h3 data-i18n="shot3_title">Live Update</h3>
+          <p data-i18n="shot3_desc">Android 16·17 Live Update와 Samsung Now Bar에 과목별 구간 비율이 그대로 떠요.</p>
+        </article>
+
+        <!-- Shot 4: Custom Sequence Builder (staggered) -->
+        <article class="shot shot--stagger-2">
+          <div class="snap snap--tilt-right-2 shot__frame">
+            <span class="tape" aria-hidden="true"></span>
+            <div class="shot-ui shot-ui--builder">
+              <div class="builder-steps">
+                <span class="is-on" data-i18n="b_s1">1 영역</span><span data-i18n="b_s2">2 단계</span><span data-i18n="b_s3">3 간격</span>
+              </div>
+              <div class="builder-row"><span data-i18n="b_r1">005 · 1교시 본령</span><b>08:40</b></div>
+              <div class="builder-gap" data-i18n="b_g1">+80분 (4,800s)</div>
+              <div class="builder-row"><span data-i18n="b_r2">006 · 종료 10분전</span><b>09:50</b></div>
+              <div class="builder-gap" data-i18n="b_g2">+10분 (600s)</div>
+              <div class="builder-row is-muted"><span data-i18n="b_r3">007 · 종료령 (음소거)</span><b>10:00</b></div>
+            </div>
+          </div>
+          <h3 data-i18n="shot4_title">타종 빌더</h3>
+          <p data-i18n="shot4_desc">원하는 교시만 골라 간격, 무음, 예약 시각, 나만의 .m4a/.mp3 음원까지 저장해요.</p>
+        </article>
+
+        <!-- Shot 5: Local Backup & Restore -->
+        <article class="shot">
+          <div class="snap snap--tilt-left shot__frame">
+            <span class="tape" aria-hidden="true"></span>
+            <div class="shot-ui shot-ui--backup">
+              <div class="drop-zone">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/>
+                </svg>
+                <strong data-i18n="bk_title">.json · .zip 백업</strong>
+                <small data-i18n="bk_sub">타종 프리셋 · 음원 · 진도 전체</small>
+              </div>
+              <div class="backup-pills">
+                <span data-i18n="bk_p1">Room 로컬 DB</span>
+                <span data-i18n="bk_p2">외부 전송 없음</span>
+              </div>
+            </div>
+          </div>
+          <h3 data-i18n="shot5_title">백업 · 복원</h3>
+          <p data-i18n="shot5_desc">모든 데이터는 기기에만 보관되고, JSON·ZIP 파일로 언제든 옮길 수 있어요.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 5. Bottom Download CTA -->
+    <section class="download" id="download" aria-labelledby="downloadTitle">
+      <img class="download__icon" src="./assets/icon.svg" alt="수능타임 앱 아이콘" width="112" height="112" />
+      <h2 class="download__title" id="downloadTitle" data-i18n="brand">수능타임</h2>
+      <p class="download__ver">v1.1.35194 · Android 7.0+ (API 24–36)</p>
+
+      <div class="stores stores--row">
+        <a class="badge badge--large badge--play" href="https://play.google.com/store/apps/details?id=com.mins822.csattime" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true">
+            <path fill="#34A853" d="M3.61 1.814L13.793 12 3.61 22.186a1.75 1.75 0 0 1-.61-1.34V3.154c0-.517.224-.995.61-1.34z"/>
+            <path fill="#4285F4" d="M13.793 12L3.61 1.814c.23-.21.522-.348.842-.384L14.854 7.43 13.793 12z"/>
+            <path fill="#FBBC04" d="M14.854 16.57L13.793 12l1.06-4.57 6.238 3.602c.882.509.882 1.785 0 2.294l-6.237 3.244z"/>
+            <path fill="#EA4335" d="M14.854 16.57L4.452 22.57a1.72 1.72 0 0 1-.842-.384L13.793 12l1.061 4.57z"/>
+          </svg>
+          <span class="badge__text">
+            <small>GET IT ON</small>
+            <strong>Google Play</strong>
+          </span>
+        </a>
+
+        <div class="badge badge--large badge--soon" aria-disabled="true">
+          <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true">
+            <path fill="currentColor" d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.33c.68-.83 1.14-1.98 1.01-3.13-.98.04-2.17.65-2.87 1.48-.62.72-1.17 1.89-1.02 3.01 1.09.09 2.21-.53 2.88-1.36z"/>
+          </svg>
+          <span class="badge__text">
+            <small>Download on the</small>
+            <strong>App Store</strong>
+          </span>
+          <span class="badge__sticker" data-i18n="coming_soon">준비 중</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 6. Footer -->
+  <footer class="footer">
+    <div class="footer__top">
+      <div class="footer__brand">
+        <strong data-i18n="brand">수능타임</strong>
+        <span data-i18n="footer_maker">만든 사람 mins.822</span>
+      </div>
+
+      <div class="footer__links">
+        <a href="./privacy/" data-i18n="footer_privacy">개인정보 처리방침</a>
+        <a href="mailto:bgkim961@gmail.com">
+          <span data-i18n="footer_contact">문의</span> bgkim961@gmail.com
+        </a>
+      </div>
+
+      <div class="footer__social">
+        <a href="https://instagram.com/mins.822" target="_blank" rel="noopener noreferrer" aria-label="Instagram @mins.822">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="5"/>
+            <circle cx="12" cy="12" r="4"/>
+            <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>
+          </svg>
+        </a>
+        <a href="https://play.google.com/store/apps/details?id=com.mins822.csattime" target="_blank" rel="noopener noreferrer" aria-label="Google Play Store">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+            <path d="M3.61 1.814L13.793 12 3.61 22.186a1.75 1.75 0 0 1-.61-1.34V3.154c0-.517.224-.995.61-1.34zM14.854 13.06l2.927 2.927-11.09 6.394 8.163-9.32zm3.927-2.266l2.31 1.333c.882.509.882 1.785 0 2.294l-2.31 1.333-3.255-3.255 3.255-1.705zM6.69 1.62l11.09 6.393-2.926 2.927L6.69 1.62z"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+
+    <hr class="footer__rule" />
+    <p class="footer__rights">© 2026 CSAT Time (mins.822). All rights reserved.</p>
+  </footer>
+
+  <script src="./i18n.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
