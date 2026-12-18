@@ -339,7 +339,7 @@
   const mainNav = document.getElementById("mainNav");
   function updateNavbarScroll() {
     if (!mainNav) return;
-    const scrolled = window.scrollY > Math.max(220, window.innerHeight * 0.42);
+    const scrolled = window.scrollY > 80;
     mainNav.classList.toggle("nav--scrolled", scrolled);
   }
   window.addEventListener("scroll", updateNavbarScroll, { passive: true });
